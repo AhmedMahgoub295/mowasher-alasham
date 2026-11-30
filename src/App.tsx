@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Callout, Caption, Closing, Facts, FileCard, Group, ChoiceRow, TextField, TextLink, useLocalState } from './kit';
-import { Bg3D } from './bg3d';
+import heroUrl from './assets/hero.jpg';
 import { PX_SORTS, isPx, cmpPx, DATA_MEMBERS, MEM_DATE, BY, META, NEWS, SECTORS, SHARIA, STOCKS, big, dir, isSharia, momentum, momentumLabel, nameOf, norm, num, pct, pivots, price, sectorAr, sectorInfo, secOf, verdict, sma, tags } from './lib';
 
 type Stock = any;
@@ -9,6 +9,22 @@ const Ctx = createContext<{ open: (t: string) => void; has: (t: string) => boole
 function Star({ t }: { t: string }) {
   const { has, toggle } = useContext(Ctx); const on = has(t);
   return <button type="button" className={'ep-star' + (on ? ' on' : '')} aria-pressed={on} aria-label={on ? `إزالة ${t} من المتابعة` : `إضافة ${t} للمتابعة`} onClick={() => toggle(t)}>{on ? '★' : '☆'}</button>;
+}
+
+function Hero({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current!; let raf = 0; let nx = 0, ny = 0, mx = 50, my = 50;
+    const on = (e: PointerEvent | TouchEvent) => {
+      const p: any = 'touches' in e ? e.touches[0] : e; if (!p) return; const r = el.getBoundingClientRect();
+      nx = Math.max(-1, Math.min(1, ((p.clientX - r.left) / r.width - 0.5) * 2)); ny = Math.max(-1, Math.min(1, ((p.clientY - r.top) / r.height - 0.5) * 2));
+      mx = ((p.clientX - r.left) / r.width) * 100; my = ((p.clientY - r.top) / r.height) * 100;
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; el.style.setProperty('--px', String(nx)); el.style.setProperty('--py', String(ny)); el.style.setProperty('--mx', mx + '%'); el.style.setProperty('--my', my + '%'); });
+    };
+    window.addEventListener('pointermove', on as any, { passive: true }); window.addEventListener('touchmove', on as any, { passive: true });
+    return () => { window.removeEventListener('pointermove', on as any); window.removeEventListener('touchmove', on as any); if (raf) cancelAnimationFrame(raf); };
+  }, []);
+  return <div className="ep-hero" ref={ref}><div className="ep-hero-bg"><div className="ep-hero-img" style={{ backgroundImage: `url(${heroUrl})` }} /></div><div className="ep-hero-shade" /><div className="ep-hero-spot" /><div className="ep-hero-in">{children}</div></div>;
 }
 
 function Verdict({ s, full }: { s: Stock; full?: boolean }) {
@@ -621,13 +637,13 @@ export function App() {
   const goTab = (v: string) => { setTab(v); setSel(null); setSelSec(null); };
   const s = sel ? BY[sel] : null;
   return <Ctx.Provider value={ctx}><FileCard lang="ar" dir="rtl">
+    <Hero>
     <div className="ep-top">
       <div><button type="button" className="ep-brand ep-home" onClick={() => { goTab('market'); try { history.replaceState(null, '', window.location.pathname); window.scrollTo?.(0, 0); } catch (e) {} }} aria-label="الصفحة الرئيسية">مؤشر الأسهم</button><div className="ep-asof">آخر جلسة {META.session} · حُدّث {META.asof}</div></div>
       <button type="button" className="ep-theme" aria-label={theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'} title={theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'} aria-pressed={theme === 'dark'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <SunI /> : <MoonI />}</button>
     </div>
     <Clock />
-    <div className="ep-bars"><Bg3D /></div>
-    <div className="ep-sub" style={{ textAlign: 'center', marginTop: -2 }}>أكثر الأسهم تداولاً اليوم: أخضر صاعد وأحمر هابط، والارتفاع بحسب نسبة التغير</div>
+    </Hero>
     <Tape watch={watch} />
     <Search />
     <nav className="ep-tabs" aria-label="الأقسام">{TABS.map(t => <button key={t.v} type="button" className={tab === t.v && !s && !selSec ? 'on' : ''} aria-pressed={tab === t.v && !s && !selSec} onClick={() => goTab(t.v)}>{t.l}{t.v === 'watch' && watch.length ? ` (${watch.length})` : ''}</button>)}</nav>

@@ -259,3 +259,19 @@ body { background: radial-gradient(1200px 380px at 50% -120px, rgb(59 91 219 / .
 @media (max-width: 600px) { .ep-brand { font-size: 29px !important; } }
 .ep-grid4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 8px 0; }
 @media (min-width: 640px) { .ep-grid4 { grid-template-columns: repeat(4, 1fr); } }
+
+/* hero with image background */
+.ep-hero { position: relative; overflow: hidden; border-radius: 20px; --px: 0; --py: 0; --mx: 50%; --my: 40%; background: #0b1530; box-shadow: 0 10px 28px rgb(15 27 52 / .22); isolation: isolate; }
+.ep-hero-bg { position: absolute; inset: -16px; z-index: -3; transform: translate(calc(var(--px) * -14px), calc(var(--py) * -10px)); transition: transform .25s ease-out; }
+.ep-hero-img { position: absolute; inset: 0; background-size: cover; background-position: center; animation: ep-pan 26s ease-in-out infinite alternate; }
+@keyframes ep-pan { from { transform: scale(1.06) translateX(-1.5%); } to { transform: scale(1.16) translateX(1.5%); } }
+.ep-hero-shade { position: absolute; inset: 0; z-index: -2; background: linear-gradient(180deg, rgb(8 16 40 / .62), rgb(16 22 64 / .46) 60%, rgb(8 16 40 / .72)); }
+.ep-hero-spot { position: absolute; inset: 0; z-index: -1; background: radial-gradient(180px circle at var(--mx) var(--my), rgb(110 190 255 / .28), transparent 70%); mix-blend-mode: screen; pointer-events: none; }
+.ep-hero-in { position: relative; padding: 14px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+.ep-hero .ep-top { padding-bottom: 0; }
+.ep-hero .ep-brand { background: linear-gradient(90deg, #cfe0ff, #c9b6ff 55%, #6af0d1); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 2px 12px rgb(0 0 0 / .45)); }
+.ep-hero .ep-home::after { background: linear-gradient(90deg, #c9b6ff, #6af0d1); }
+.ep-hero .ep-asof { color: #b9ecff; }
+.ep-hero .ep-theme { background: rgb(255 255 255 / .14); border-color: rgb(255 255 255 / .35); color: #fff; backdrop-filter: blur(4px); }
+.ep-hero .ep-clock { background: rgb(10 18 52 / .55); backdrop-filter: blur(6px); box-shadow: none; border: 1px solid rgb(255 255 255 / .18); }
+@media (prefers-reduced-motion: reduce) { .ep-hero-img { animation: none; } .ep-hero-bg { transition: none; } }
