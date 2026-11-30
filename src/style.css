@@ -416,3 +416,9 @@ input[type=number],.ep-numeric input{min-height:38px}
 .ep-global-tape .ep-tape-i{cursor:default}
 
 @media(max-width:520px){.ep-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible}.ep-tabs button{width:100%;min-width:0;font-size:12.5px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+/* home rhythm: seamless global tape, tighter vertical spacing */
+.ep-global-tape{margin:0 0 4px;max-width:none;border:0;border-radius:0;box-shadow:none;background:linear-gradient(180deg,#f5faff,#e9f3fb);overflow:hidden}
+.ep-search{margin-bottom:6px}
+.ep-tabs{margin:2px 0 8px}
+.ep-hero{margin-bottom:6px}
+.ep-grid3{margin-top:4px}
