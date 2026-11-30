@@ -536,9 +536,9 @@ function Detail({ s, back }: { s: Stock; back: () => void }) {
   return <>
     <button type="button" className="ep-back" onClick={back}>رجوع</button>
     <div className="ep-dh">
-      <div><h2 className="ep-dt">{nameOf(s)}</h2>
+      <div className="ep-dh-l"><h2 className="ep-dt">{nameOf(s)}</h2>
         <div className="ep-meta"><bdi className="ep-code">{s.t}</bdi><span>{secOf(s)}</span><span dir="ltr">{s.n}</span><Verdict s={s} full />{isSharia(s.t) && <span className="ep-sh">ضمن قائمتك</span>}</div></div>
-      <div className="ep-dp"><bdi className="ep-price big">{price(s.c)} <small>جنيه</small></bdi><bdi className={'ep-chg ' + dir(s.ch)}>{pct(s.ch)}</bdi><Star t={s.t} /></div>
+      <div className="ep-dh-r"><div className="ep-dh-px"><bdi className="ep-price big">{price(s.c)} <small>جنيه</small></bdi><bdi className={'ep-chg ' + dir(s.ch)}>{pct(s.ch)}</bdi></div><Star t={s.t} /></div>
     </div>
     <div className="ep-detail-tabs" role="tablist" aria-label="تفاصيل السهم">{[{ k: 'overview', l: 'نظرة عامة' }, { k: 'financial', l: 'مالي' }, { k: 'technical', l: 'فني' }, { k: 'news', l: 'أخبار' }, { k: 'sources', l: 'المصادر' }].map(t => <button type="button" key={t.k} id={'dt-' + t.k} role="tab" aria-selected={panel === t.k} aria-controls="stock-panel" tabIndex={panel === t.k ? 0 : -1} className={panel === t.k ? 'on' : ''} onClick={() => setPanel(t.k)} onKeyDown={e => { const ks = ['overview','financial','technical','news','sources']; if (['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) { e.preventDefault(); const k = e.key === 'Home' ? ks[0] : e.key === 'End' ? ks[4] : ks[(ks.indexOf(panel) + (e.key === 'ArrowLeft' ? 1 : 4)) % 5]; setPanel(k); setTimeout(() => document.getElementById('dt-' + k)?.focus(), 0); } }}>{t.l}</button>)}</div>
     <div id="stock-panel" role="tabpanel" aria-labelledby={'dt-' + panel} className="ep-detail-panel">
