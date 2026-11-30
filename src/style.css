@@ -362,3 +362,14 @@ body { background: radial-gradient(1200px 380px at 50% -120px, rgb(59 91 219 / .
 @keyframes ep-candle-drift { from { transform: translate3d(0, 9px, 0) scaleY(.7); opacity: .4; } to { transform: translate3d(0, -9px, 0) scaleY(1.12); opacity: .85; } }
 .ep-hero-paused .ep-live-candle, .ep-hero-paused .ep-hero-img { animation-play-state: paused; }
 @media(prefers-reduced-motion: reduce) { .ep-live-candle { animation: none; opacity: .45; } }
+
+.ep-heat-section { background: var(--ep-card); border: 1px solid var(--ds-hairline); border-radius: 16px; padding: 14px; display: grid; gap: 10px; }
+.ep-heat-section h3 { margin: 0; font-size: 17px; }
+.ep-tile-name, .ep-tile-sec { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; line-height: 1.5; }
+.ep-tile-sec { font-size: 9px; opacity: .85; }
+.ep-heat-section .ep-heat { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.ep-heat-section .ep-tile { min-width: 0; gap: 2px; padding: 7px 4px; min-height: 88px; }
+@media(max-width:600px) { .ep-heat-section .ep-heat { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.ep-heat-more { display: none; }
+@media(max-width:600px) { .ep-heat:not(.expanded) .ep-tile:nth-child(n+13) { display: none; } .ep-heat-more { display: block; } }

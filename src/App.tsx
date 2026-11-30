@@ -68,12 +68,13 @@ function membersOf(code: string) { return STOCKS.filter(s => s.sec === code); }
 
 function Heatmap() {
   const { open } = useContext(Ctx);
+  const [expanded, setExpanded] = useState(false);
   const top = [...STOCKS].sort((a, b) => (b.val || 0) - (a.val || 0)).slice(0, 36);
-  return <div className="ep-heat">{top.map(s => {
+  return <><div className={"ep-heat" + (expanded ? " expanded" : "")}>{top.map(s => {
     const a = Math.min(0.9, 0.18 + Math.abs(s.ch) / 6);
     const bg = s.ch > 0.005 ? `rgba(23,138,91,${a})` : s.ch < -0.005 ? `rgba(237,49,62,${a})` : 'rgba(150,150,150,0.25)';
-    return <button type="button" key={s.t} className="ep-tile" style={{ background: bg }} onClick={() => open(s.t)} aria-label={`${nameOf(s)} ${s.t} ${pct(s.ch)}`}><bdi className="ep-tile-t">{s.t}</bdi><bdi className="ep-tile-c">{pct(s.ch)}</bdi></button>;
-  })}</div>;
+    return <button type="button" key={s.t} className="ep-tile" style={{ background: bg }} onClick={() => open(s.t)} title={`${nameOf(s)} (${s.t}) · ${secOf(s)}`} aria-label={`${nameOf(s)} ${s.t} ${secOf(s)} ${pct(s.ch)}`}><bdi className="ep-tile-t">{s.t}</bdi><span className="ep-tile-name">{nameOf(s)}</span><span className="ep-tile-sec">{secOf(s)}</span><bdi className="ep-tile-c">{pct(s.ch)}</bdi></button>;
+  })}</div><button type="button" className="ep-more ep-heat-more" onClick={() => setExpanded(!expanded)}>{expanded ? 'عرض أقل' : 'عرض كل الأسهم الـ36'}</button></>;
 }
 
 function Market({ openSector }: { openSector: (c: string) => void }) {
@@ -84,8 +85,6 @@ function Market({ openSector }: { openSector: (c: string) => void }) {
   const lose = [...liquid].sort((a, b) => a.ch - b.ch).slice(0, 8);
   const rsl = liquid.filter(s => s.rk !== undefined).sort((a, b) => b.rk - a.rk || b.val - a.val).slice(0, 8);
   const totalVal = STOCKS.reduce((a, s) => a + (s.val || 0), 0);
-  const secs = [...SECTORS].filter(x => x.chg !== undefined).sort((a, b) => b.chg - a.chg);
-  const maxAbs = Math.max(...secs.map(x => Math.abs(x.chg)), 1);
   const [lst, setLst] = useState('val');
   const lists: Record<string, { label: string; rows: any[]; ex: (s: any) => React.ReactNode }> = {
     val: { label: 'الأكثر تداولاً', rows: byVal, ex: s => <span className="ep-sub">قيمة التداول {big(s.val)} جنيه</span> },
@@ -99,6 +98,7 @@ function Market({ openSector }: { openSector: (c: string) => void }) {
       {META.indices.map((i: any) => <Stat key={i.name} label={i.name === 'EGX30' ? 'EGX30' : i.name === 'EGX70EWI' ? 'EGX70' : 'EGX100'} value={num(i.close, 0)} sub={pct(i.change)} d={dir(i.change)} onClick={() => openSector('IDX:' + i.name)} />)}
       {(() => { const m = (DATA_MEMBERS.EGX33 || []).map(x => BY[x.t]).filter(Boolean); const av = m.length ? m.reduce((q, s) => q + (s.ch || 0), 0) / m.length : 0; return m.length ? <Stat label="EGX33 الشريعة" value={pct(av)} sub={`متوسط ${m.length} سهم`} d={dir(av)} onClick={() => openSector('IDX:EGX33')} /> : null; })()}
     </div>
+    <section className="ep-heat-section" aria-labelledby="heat-heading"><h3 id="heat-heading">الخريطة الحرارية</h3><Caption>أكبر 36 سهماً بقيمة التداول · اللون يعبر عن تغير اليوم، وحجم المربعات متساوٍ. اضغط السهم للتفاصيل.</Caption><Heatmap /></section>
     <div className="ep-breadth" aria-label="اتساع السوق"><span className="up" style={{ flex: up }} /><span className="flat" style={{ flex: flat || 0.0001 }} /><span className="down" style={{ flex: down }} /></div>
     <div className="ep-breadth-l"><bdi className="up">{up} صاعد</bdi><bdi>{flat} ثابت</bdi><bdi className="down">{down} هابط</bdi></div>
     <Caption>أداء شهر: <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX30 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[0].perf1M)}</span></span>، <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX70 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[1].perf1M)}</span></span>، <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX100 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[2].perf1M)}</span></span>. قيمة التداول <bdi dir="ltr">{big(totalVal)}</bdi> جنيه. تصنيف الشريعة بجوار كل سهم منقول من مصفى وكاشف، وليس حكماً من هذا الموقع، والقطاعات موحدة حسب تصنيف القطاعات المنقول من OpenStockEG؛ ما لم يتحدد يظهر «غير مصنف».</Caption>
@@ -106,11 +106,8 @@ function Market({ openSector }: { openSector: (c: string) => void }) {
     <div className="ep-list">{cur.rows.slice(0, 5).map(s => <StockRow key={s.t} s={s} extra={cur.ex(s)} />)}</div>
     <details className="ep-fold"><summary>عرض المزيد من {cur.label}</summary>
       <div className="ep-list">{cur.rows.slice(5, 8).map(s => <StockRow key={s.t} s={s} extra={cur.ex(s)} />)}</div></details>
-    <details className="ep-fold"><summary>الخريطة الحرارية لأكبر 36 سهماً</summary><Caption>اللون يعبر عن نسبة التغير اليوم.</Caption><Heatmap /></details>
-    <details className="ep-fold"><summary>أداء القطاعات اليوم</summary><div className="ep-secs">{secs.map(x => <div key={x.code} className="ep-sec">
-      <div className="ep-sec-h"><span>{x.ar}</span><bdi className={dir(x.chg)}>{pct(x.chg)}</bdi></div>
-      <div className="ep-sec-bar"><span className={dir(x.chg)} style={{ width: Math.max(4, (Math.abs(x.chg) / maxAbs) * 100) + '%' }} /></div>
-    </div>)}</div><Caption>تفاصيل كل قطاع وأسهمه في تبويب القطاعات.</Caption></details>
+
+
   </>;
 }
 
@@ -195,12 +192,19 @@ function Sharia() {
 }
 
 function Sectors({ openSector }: { openSector: (c: string) => void }) {
+  const secs = [...SECTORS].filter(x => x.chg !== undefined).sort((a, b) => b.chg - a.chg);
+  const maxAbs = Math.max(...secs.map(x => Math.abs(x.chg)), 1);
   const [sort, setSort] = useState('chg');
   const rows = SECTORS.map(x => { const m = membersOf(x.code); return { ...x, n: m.length, up: m.filter(s => s.ch > 0).length, down: m.filter(s => s.ch < 0).length, val: m.reduce((a, s) => a + (s.val || 0), 0) }; })
     .sort((a, b) => sort === 'chg' ? (b.chg ?? -99) - (a.chg ?? -99) : sort === 'val' ? b.val - a.val : a.ar.localeCompare(b.ar, 'ar'));
   return <>
+    <h2 className="ep-dt">أداء القطاعات اليوم</h2>
     <Caption>مؤشرات قطاعات EGX الرسمية بحسب آخر جلسة ({META.session}). الأسماء والتصنيف كما في openstockeg.com/sectors. أرقام المؤشرات مأخوذة من تلك الصفحة، وعدد الأسهم والسيولة محسوبة من بيانات هذا الموقع.</Caption>
     <ChoiceRow label="الترتيب" value={sort} onChange={setSort} options={[{ value: 'chg', label: 'الأفضل أداءً' }, { value: 'val', label: 'السيولة' }, { value: 'name', label: 'الاسم' }]} />
+    <details className="ep-fold"><summary>ملخص أداء القطاعات بالأشرطة</summary><div className="ep-secs">{secs.map(x => <div key={x.code} className="ep-sec">
+      <div className="ep-sec-h"><span>{x.ar}</span><bdi className={dir(x.chg)}>{pct(x.chg)}</bdi></div>
+      <div className="ep-sec-bar"><span className={dir(x.chg)} style={{ width: Math.max(4, (Math.abs(x.chg) / maxAbs) * 100) + '%' }} /></div>
+    </div>)}</div><Caption>تفاصيل كل قطاع وأسهمه في تبويب القطاعات.</Caption></details>
     <div className="ep-list">{rows.map(x => <button type="button" key={x.code} className="ep-row ep-row-open ep-sec-card" onClick={() => openSector(x.code)}>
       <span className="ep-row-main"><span className="ep-name">{x.ar}</span><span className="ep-meta"><bdi className="ep-code">{x.code}</bdi><span dir="ltr">{x.en}</span></span>
         <span className="ep-sub">{x.n} سهم · {x.up} صاعد / {x.down} هابط · سيولة {big(x.val)} جنيه</span></span>
