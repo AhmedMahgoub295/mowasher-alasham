@@ -338,3 +338,12 @@ body { background: radial-gradient(1200px 380px at 50% -120px, rgb(59 91 219 / .
 .ep-hero-img { inset: -12px; animation: ep-pan-visible 12s ease-in-out infinite alternate; will-change: transform; }
 @keyframes ep-pan-visible { from { transform: scale(1.04) translate3d(-10px, -3px, 0); } to { transform: scale(1.16) translate3d(12px, 5px, 0); } }
 @media (prefers-reduced-motion: reduce) { .ep-hero-img { animation: none; will-change: auto; } }
+
+.ep-filter-count { font-size: 12px; color: var(--ep-acc); font-weight: 400; margin-inline-start: 12px; }
+.ep-tech-checks { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; padding: 8px 0; }
+.ep-tech-checks label { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; }
+.ep-tech-checks input { width: 17px; height: 17px; accent-color: var(--ep-acc); }
+.ep-scr-sel .k-field { min-width: 0; }
+/* Full-width sector names stay readable on narrow screens. */
+.ep-scr-sel > .k-field:first-child { grid-column: 1 / -1; }
+.ep-scope-filter .ep-select { margin: 8px 0 12px; }

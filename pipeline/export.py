@@ -8,7 +8,20 @@ def r(x):
     if isinstance(x,dict): return {k:r(v) for k,v in x.items()}
     return x
 names=e['sector_idx'] or json.load(open('sector_names.json',encoding='utf-8'))
-en2code={x['en']:x['code'] for x in names}
+# Stock list and index list use different English translations. Join by canonical Arabic first.
+def sector_key(v):
+    return ' '.join((v or '').replace('أ','ا').replace('إ','ا').replace('آ','ا').replace('ى','ي').split()).strip()
+ar2code={sector_key(x['ar']):x['code'] for x in names}
+en2code={sector_key(x['en']).lower():x['code'] for x in names}
+SECTOR_ALIASES={
+ 'non-bank financial services':'NBFC', 'food, beverages and tobacco':'FOBT',
+ 'health care & pharmaceuticals':'HLTH', 'contracting & construction engineering':'COCE',
+ 'industrial goods , services and automobiles':'IGSA', 'it , media & communication services':'IMCS',
+ 'shipping & transportation services':'SHTS', 'energy & support services':'ENGY',
+}
+en2code.update(SECTOR_ALIASES)
+def sector_code(m):
+    return ar2code.get(sector_key(m.get('ar'))) or en2code.get(sector_key(m.get('en')).lower(),'')
 smap=e['sector_map']
 ext=json.load(open('sharia_ext.json',encoding='utf-8')) if os.path.exists('sharia_ext.json') else {'k':{},'m':{}}
 agg=json.load(open('agg_ext.json',encoding='utf-8')) if os.path.exists('agg_ext.json') else {}
@@ -17,7 +30,7 @@ for s in d['stocks']:
     o={M[k]:r(v) for k,v in s.items() if k in M and v is not None}
     m=smap.get(s['name'])
     if m:
-        o['sec']=en2code.get(m['en'],'')
+        o['sec']=sector_code(m)
         if m.get('name_ar'): o['ar']=m['name_ar']
     else: o['sec']=''
     a=agg.get(s['name'])
@@ -38,7 +51,7 @@ sh=[l.split(' ',1) for l in open('sharia_list.txt',encoding='utf-8').read().stri
 sh_out=[]
 for a,b in sh:
     m=smap.get(a) or {}
-    x={'t':a,'ar':b,'sec':en2code.get(m.get('en'),''),'en':m.get('en','')}
+    x={'t':a,'ar':b,'sec':sector_code(m),'en':m.get('en','')}
     k=ext['k'].get(a)
     if k: x['k']={q:k[q] for q in ('pur','grade','fs','egx33') if k.get(q) not in (None,'',False)}; x['k']['ok']=1
     if ext['m'].get(a): x['m']=ext['m'][a]
