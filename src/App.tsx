@@ -664,7 +664,16 @@ export function App() {
     toggle: (t: string) => { setWatch(watch.includes(t) ? watch.filter(x => x !== t) : [...watch, t]); },
   }), [watch, watchSaved.ready]);
   const addMany = (ts: string[]) => { setWatch([...watch, ...ts.filter(t => !watch.includes(t))]); };
-  const goTab = (v: string) => { setTab(v); setSel(null); setSelSec(null); };
+  const goTab = (v: string) => { setTab(v); setSel(null); setSelSec(null); if (window.location.hash !== '#' + v) history.pushState(null, '', '#' + v); };
+  useEffect(() => {
+    const restore = () => {
+      const hash = window.location.hash; const found = TABS.find(t => '#' + t.v === hash);
+      if (hash.startsWith('#idx-')) { setSel(null); setSelSec('IDX:' + hash.slice(5)); return; }
+      setTab((found || TABS[0]).v); setSel(null); setSelSec(null);
+    };
+    window.addEventListener('popstate', restore); window.addEventListener('hashchange', restore);
+    return () => { window.removeEventListener('popstate', restore); window.removeEventListener('hashchange', restore); };
+  }, []);
   const s = sel ? BY[sel] : null;
   return <Ctx.Provider value={ctx}><FileCard lang="ar" dir="rtl">
     <Hero>
