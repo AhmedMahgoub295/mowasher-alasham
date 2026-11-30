@@ -74,6 +74,21 @@ function treeTiles(items: Stock[], x: number, y: number, w: number, h: number): 
   const ratio=part/sum;
   return w>=h ? [...treeTiles(items.slice(0,n),x,y,w*ratio,h),...treeTiles(items.slice(n),x+w*ratio,y,w*(1-ratio),h)] : [...treeTiles(items.slice(0,n),x,y,w,h*ratio),...treeTiles(items.slice(n),x,y+h*ratio,w,h*(1-ratio))];
 }
+function TVChart({ t }: { t: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const host = box.current; if (!host) return;
+    host.innerHTML = '';
+    const wrap = document.createElement('div'); wrap.className = 'tradingview-widget-container'; wrap.style.height = '100%'; wrap.style.width = '100%';
+    const inner = document.createElement('div'); inner.className = 'tradingview-widget-container__widget'; inner.style.height = '100%'; inner.style.width = '100%';
+    const sc = document.createElement('script'); sc.type = 'text/javascript'; sc.async = true;
+    sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+    sc.textContent = JSON.stringify({ symbol: 'EGX:' + t, interval: 'D', timezone: 'Africa/Cairo', theme: 'dark', style: '1', locale: 'ar_AE', hide_side_toolbar: true, allow_symbol_change: false, withdateranges: true, autosize: true, support_host: 'https://www.tradingview.com' });
+    wrap.appendChild(inner); wrap.appendChild(sc); host.appendChild(wrap);
+    return () => { host.innerHTML = ''; };
+  }, [t]);
+  return <div className="ep-tvchart" ref={box} />;
+}
 function Heatmap() {
   const {open}=useContext(Ctx); const [count,setCount]=useState(30),[sector,setSector]=useState('all');
   const box=useRef<HTMLDivElement>(null);const [width,setWidth]=useState(0);
@@ -82,7 +97,7 @@ function Heatmap() {
   const items=STOCKS.filter(s=>s.mc>0&&(sector==='all'||s.sec===sector)).sort((a,b)=>b.mc-a.mc).slice(0,count);
   const tiles=width>0?treeTiles(items,0,0,width,height):[];
   return <><div className="ep-map-controls"><ChoiceRow label="حسب القطاع" value={sector} onChange={setSector} options={[{value:'all',label:'كل القطاعات'},...SECTORS.map(s=>({value:s.code,label:s.ar}))]} /><div className="ep-seg">{[30,70,100].map(n=><button type="button" key={n} className={count===n?'on':''} onClick={()=>setCount(n)}>أفضل {n}</button>)}</div></div>
-    <div ref={box} className="ep-treemap" style={{height}}>{tiles.map(({s,x,y,w,h})=>{const small=w<65||h<55,tiny=w<52||h<44;const bg=Math.abs(s.ch)<1?'#354353':s.ch>0?`hsl(151 55% ${Math.max(22,42-Math.abs(s.ch)*1.1)}%)`:`hsl(351 65% ${Math.max(22,44-Math.abs(s.ch)*1.1)}%)`;return <button type="button" key={s.t} className={'ep-tree-tile'+(small?' small':'')+(tiny?' tiny':'')} style={{left:x+2,top:y+2,width:Math.max(0,Math.min(w-4,width-x-2)),height:Math.max(0,Math.min(h-4,height-y-2)),background:bg}} onClick={()=>open(s.t)} title={`${nameOf(s)} (${s.t}) · ${secOf(s)} · ${pct(s.ch)} · القيمة السوقية ${big(s.mc)}`} aria-label={`${nameOf(s)} ${s.t} ${secOf(s)} ${pct(s.ch)}`}><bdi>{s.t}</bdi>{w>85&&h>100&&<span className="ep-tree-name">{nameOf(s)}</span>}<bdi>{pct(s.ch)}</bdi></button>})}</div><Caption>{items.length} سهم · الحجم: القيمة السوقية · اللون: التغير اليومي. الرمادي لتغير أقل من 1٪. اضغط أي مساحة لاسم السهم والقطاع والتفاصيل.</Caption></>;
+    <div ref={box} className="ep-treemap" style={{height}}>{tiles.map(({s,x,y,w,h})=>{const small=w<65||h<55,tiny=w<52||h<44;const bg=Math.abs(s.ch)<1?'#2b3b50':s.ch>0?`hsl(164 46% ${Math.max(21,39-Math.min(Math.abs(s.ch),9)*1.9)}%)`:`hsl(351 52% ${Math.max(21,41-Math.min(Math.abs(s.ch),9)*1.9)}%)`;return <button type="button" key={s.t} className={'ep-tree-tile'+(small?' small':'')+(tiny?' tiny':'')} style={{left:x+2,top:y+2,width:Math.max(0,Math.min(w-4,width-x-2)),height:Math.max(0,Math.min(h-4,height-y-2)),background:bg}} onClick={()=>open(s.t)} title={`${nameOf(s)} (${s.t}) · ${secOf(s)} · ${pct(s.ch)} · القيمة السوقية ${big(s.mc)}`} aria-label={`${nameOf(s)} ${s.t} ${secOf(s)} ${pct(s.ch)}`}><bdi>{s.t}</bdi>{w>85&&h>100&&<span className="ep-tree-name">{nameOf(s)}</span>}<bdi>{pct(s.ch)}</bdi></button>})}</div><Caption>{items.length} سهم · الحجم: القيمة السوقية · اللون: التغير اليومي. الرمادي لتغير أقل من 1٪. اضغط أي مساحة لاسم السهم والقطاع والتفاصيل.</Caption></>;
 }
 
 function InvestorFlows() {
@@ -90,9 +105,10 @@ function InvestorFlows() {
   if (!FLOWS) return null;
   const nations=[['Egyptians','المصريون'],['Arab','العرب'],['Non-Arab Foreigners','الأجانب']];
   const rows=FLOWS[scope] || [];
+  const maxAbs=Math.max(1,...rows.map((r:any)=>Math.abs(r.net||0)));
   return <section className="ep-flows"><h3>حركة المستثمرين</h3><div className="ep-seg">{[['stocks','الأسهم فقط'],['all','كل السوق']].map(([k,v])=><button type="button" key={k} className={scope===k?'on':''} onClick={()=>setScope(k)}>{v}</button>)}</div>
     <Caption>جلسة <bdi>{FLOWS.date}</bdi> · صافي التعاملات بالمليون جنيه · {scope==='all'?'يشمل الأسهم والسندات وأذون الخزانة':'الأسهم فقط، دون السندات وأذون الخزانة'}. تاريخ لقطة البورصة مطابق لإجمالي التداول الرسمي.</Caption>
-    <div className="ep-flow-grid">{nations.map(([k,n])=><div className="ep-flow-card" key={k}><h4>{n}</h4>{[['Individuals','أفراد'],['Institutions','مؤسسات']].map(([t,l])=>{const r=rows.find((r:any)=>r.nation===k&&r.type===t);return <div className="ep-flow-row" key={t}><span>{l}</span><bdi className={dir(r?.net)}>{r?`${r.net>0?'+':''}${num(r.net/1e6)}`:'—'}</bdi></div>})}</div>)}</div>
+    <div className="ep-flow-grid">{nations.map(([k,n])=><div className="ep-flow-card" key={k}><h4>{n}</h4>{[['Individuals','أفراد'],['Institutions','مؤسسات']].map(([t,l])=>{const r=rows.find((r:any)=>r.nation===k&&r.type===t);return <div className="ep-flow-row" key={t}><span>{l}</span><bdi className={dir(r?.net)}>{r?`${r.net>0?'+':''}${num(r.net/1e6)}`:'—'}</bdi>{r && <span className="ep-flow-bar" aria-hidden="true"><i className={r.net>=0?'up':'down'} style={{width:Math.max(2,Math.abs(r.net)/maxAbs*100).toFixed(1)+'%'}} /></span>}</div>})}</div>)}</div>
     <Caption>آخر بيانات صحيحة محفوظة. لا تُعرض جلسة أحدث إلا بعد اجتياز فحوص الاتساق. <TextLink href={FLOWS.source}>المصدر: البورصة المصرية</TextLink></Caption></section>;
 }
 
@@ -527,7 +543,8 @@ function Detail({ s, back }: { s: Stock; back: () => void }) {
     <div className="ep-detail-tabs" role="tablist" aria-label="تفاصيل السهم">{[{ k: 'overview', l: 'نظرة عامة' }, { k: 'financial', l: 'مالي' }, { k: 'technical', l: 'فني' }, { k: 'news', l: 'أخبار' }, { k: 'sources', l: 'المصادر' }].map(t => <button type="button" key={t.k} id={'dt-' + t.k} role="tab" aria-selected={panel === t.k} aria-controls="stock-panel" tabIndex={panel === t.k ? 0 : -1} className={panel === t.k ? 'on' : ''} onClick={() => setPanel(t.k)} onKeyDown={e => { const ks = ['overview','financial','technical','news','sources']; if (['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) { e.preventDefault(); const k = e.key === 'Home' ? ks[0] : e.key === 'End' ? ks[4] : ks[(ks.indexOf(panel) + (e.key === 'ArrowLeft' ? 1 : 4)) % 5]; setPanel(k); setTimeout(() => document.getElementById('dt-' + k)?.focus(), 0); } }}>{t.l}</button>)}</div>
     <div id="stock-panel" role="tabpanel" aria-labelledby={'dt-' + panel} className="ep-detail-panel">
     {panel === 'overview' && <>
-    {s.chart ? <Chart s={s} /> : <Callout title="لا يوجد رسم بياني" tone="note">مصدر الأسعار التاريخية لا يغطي هذا السهم اليوم. باقي المؤشرات من بيانات الجلسة.</Callout>}
+    {s.chart ? <Chart s={s} /> : <Caption>مصدر الأسعار التاريخية عندنا لا يغطي هذا السهم، والرسم البياني أدناه من TradingView.</Caption>}
+    <Group label="TradingView" heading="الرسم البياني"><TVChart t={s.t} /><Caption>رسم <bdi>EGX:{s.t}</bdi> من TradingView، ببيانات متأخرة نحو 15 دقيقة، وقد يختلف عن وسيطك. <TextLink href="https://www.tradingview.com/">TradingView</TextLink></Caption></Group>
     <Group label="لقطة السوق" heading="سيولة ونطاق السعر"><Snapshot s={s} /></Group>
     <Group label="ملخص" heading="سجل السهم"><Paragraph2 s={s} pos={pos} /></Group>
     <Group label="تفاصيل" heading="أرقام أخرى">
@@ -578,7 +595,7 @@ function Tape({ watch }: { watch: string[] }) {
 
 function GlobalTape() {
   const root=useRef<HTMLDivElement>(null);
-  useEffect(()=>{const el=root.current;if(!el)return;const script=document.createElement('script');script.src='https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js';script.async=true;script.textContent=JSON.stringify({symbols:[{proName:'FOREXCOM:SPXUSD',description:'S&P 500 CFD'},{proName:'FOREXCOM:DJI',description:'داو جونز CFD'},{proName:'OANDA:XAUUSD',description:'الذهب العالمي · أونصة بالدولار'},{proName:'FX_IDC:USDEGP',description:'دولار / جنيه · سوق العملات'}],showSymbolLogo:true,colorTheme:'light',isTransparent:true,displayMode:'regular',locale:'ar_AE'});el.appendChild(script);return()=>{el.innerHTML=''}},[]);
+  useEffect(()=>{const el=root.current;if(!el)return;const script=document.createElement('script');script.src='https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js';script.async=true;script.textContent=JSON.stringify({symbols:[{proName:'FOREXCOM:SPXUSD',description:'S&P 500 CFD'},{proName:'FOREXCOM:DJI',description:'داو جونز CFD'},{proName:'OANDA:XAUUSD',description:'الذهب العالمي · أونصة بالدولار'},{proName:'FX_IDC:USDEGP',description:'دولار / جنيه · سوق العملات'}],showSymbolLogo:false,colorTheme:'light',isTransparent:true,displayMode:'regular',locale:'ar_AE'});el.appendChild(script);return()=>{el.innerHTML=''}},[]);
   return <section className="ep-global-tape" aria-label="الأسواق العالمية عبر TradingView"><div className="tradingview-widget-container" ref={root}><div className="tradingview-widget-container__widget" /></div><p className="ep-global-note">الأسواق العالمية والعملات عبر TradingView · داو جونز وS&P 500 أسعار عقود فروقات CFD من FOREX.com وليست المؤشرات النقدية. قد تتأخر البيانات. الذهب بالدولار للأونصة، وليس سعر عيار 21 المحلي. الدولار سعر سوق العملات وليس متوسط البنك المركزي. <a href="https://www.tradingview.com/markets/" target="_blank" rel="noopener noreferrer">TradingView</a></p></section>;
 }
 
