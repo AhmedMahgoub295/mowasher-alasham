@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Callout, Caption, Closing, Facts, FileCard, Group, ChoiceRow, TextField, TextLink, useLocalState } from './kit';
+import { Results, RangeFields, rangeMatch, Definitions, Bounds } from './research-ui';
 import heroUrl from './assets/hero.jpg';
 import { PX_SORTS, isPx, cmpPx, DATA_MEMBERS, MEM_DATE, BY, META, NEWS, SECTORS, SHARIA, STOCKS, big, dir, isSharia, momentum, momentumLabel, nameOf, norm, num, pct, pivots, price, sectorAr, sectorInfo, secOf, verdict, sma, tags } from './lib';
 
@@ -45,6 +46,11 @@ function StockRow({ s, extra }: { s: Stock; extra?: React.ReactNode }) {
     </button>
     <Star t={s.t} />
   </div>;
+}
+
+function StockResults({ rows, children }: { rows: Stock[]; children: React.ReactNode }) {
+  const { open } = useContext(Ctx);
+  return <Results rows={rows} open={open} star={s => <Star t={s.t} />} verdict={s => <Verdict s={s} />}>{children}</Results>;
 }
 
 function Stat({ label, value, sub, d, onClick }: { label: string; value: string; sub?: string; d?: string; onClick?: () => void }) {
@@ -116,7 +122,7 @@ function Watch({ list, add }: { list: string[]; add: (ts: string[]) => void }) {
   return <>
     <div className="ep-grid3"><Stat label="أسهم المتابعة" value={String(items.length)} /><Stat label="متوسط التغير" value={pct(avg)} d={dir(avg)} /><Stat label="صاعد / هابط" value={items.filter(s => s.ch > 0).length + ' / ' + items.filter(s => s.ch < 0).length} /></div>
     <ChoiceRow label="الترتيب" value={sort} onChange={setSort} options={[{ value: 'add', label: 'ترتيب الإضافة' }, ...PX_SORTS, { value: 'mo', label: 'الزخم' }]} />
-    <div className="ep-list">{rows.map(s => { const m = momentum(s); return <StockRow key={s.t} s={s} extra={<span className="ep-sub">زخم {m}/100 ({momentumLabel(m)}) · RSI <bdi>{num(s.rsi, 0)}</bdi></span>} />; })}</div>
+    <StockResults rows={rows}>    <div className="ep-list">{rows.map(s => { const m = momentum(s); return <StockRow key={s.t} s={s} extra={<span className="ep-sub">زخم {m}/100 ({momentumLabel(m)}) · RSI <bdi>{num(s.rsi, 0)}</bdi></span>} />; })}</div></StockResults>
     <Caption>اضغط النجمة بجانب السهم لإزالته. القائمة محفوظة على هذا المتصفح فقط ولا تُرسل لأحد.</Caption>
   </>;
 }
@@ -169,13 +175,13 @@ function Sharia() {
       <Caption>{sorted.length} سهم · {SH_FILTERS.find(o => o.value === flt)?.label}</Caption>
     </div>
     {sorted.length === 0 && <Callout title="لا أسهم" tone="note">لا يوجد سهم في قائمتك بهذا التصنيف.</Callout>}
-    <div className="ep-list">{sorted.map(s => {
+    <StockResults rows={sorted}>    <div className="ep-list">{sorted.map(s => {
       const m = momentum(s); const x = byT[s.t]; const tg = shTags(x);
       return <StockRow key={s.t} s={s} extra={<>
         <span className="ep-tags">{tg.map(q => <span key={q.t} className={'ep-tag ' + (q.c || '')}>{q.t}</span>)}</span>
         <span className="ep-sub">زخم {m}/100 ({momentumLabel(m)}) · RSI <bdi>{num(s.rsi, 0)}</bdi> · سيولة {big(s.val)} جنيه</span>
       </>} />;
-    })}</div>
+    })}</div></StockResults>
     {missing.length > 0 && <Callout title="بدون بيانات" tone="warning">{missing.map(r => `${r.x.ar} (${r.x.t}، ${secOf(BY[r.x.t] || r.x)})`).join('، ')}: غير موجود في مصدر الأسعار اليوم، ربما تغير رمزه أو تم إيقافه.</Callout>}
     <Caption>مصدر التصنيفات: مصفى (musaffa.com) وكاشف (kasheif.com)، آخر تحديث مع بيانات السوق. نسبة التطهير ودرجة النقاء من كاشف.</Caption>
   </>;
@@ -276,20 +282,30 @@ const SCR_SORTS: Record<string, { l: string; f: (s: Stock) => number }> = {
 function Screener({ watch }: { watch: string[] }) {
   const [fs, setFs] = useState<string[]>([]); const [scope, setScope] = useState('all'); const [liq, setLiq] = useState('on'); const [more, setMore] = useState(false);
   const [sec, setSec] = useState('all'); const [shf, setShf] = useState('all'); const [sort, setSort] = useState('mo');
+  const [bounds, setBounds] = useState<Bounds>({});
+  const [presets, setPresets, presetSaved] = useLocalState<{ name: string; config: any }[]>('ep-screen-presets.v1', []);
+  const [presetName, setPresetName] = useState(''); const [presetNote, setPresetNote] = useState('');
+  const savePreset = () => {
+    const name = presetName.trim(); if (!name) { setPresetNote('اكتب اسماً للفلتر أولاً.'); return; }
+    if (presets.some(p => p.name === name)) { setPresetNote('الاسم مستخدم، اختر اسماً آخر أو احذف القديم.'); return; }
+    setPresets([...presets, { name, config: { fs, scope, liq, sec, shf, sort, bounds } }]); setPresetName(''); setPresetNote('حُفظ على هذا المتصفح فقط.');
+  };
+  const loadPreset = (c: any) => { setFs(c.fs || []); setScope(c.scope || 'all'); setLiq(c.liq || 'on'); setSec(c.sec || 'all'); setShf(c.shf || 'all'); setSort(c.sort || 'mo'); setBounds(c.bounds || {}); setMore(false); setPresetNote('تم تطبيق الفلتر المحفوظ.'); };
   const toggle = (v: string) => { setFs(x => (x.includes(v) ? x.filter(y => y !== v) : [...x, v])); setMore(false); };
-  const reset = () => { setFs([]); setScope('all'); setLiq('on'); setSec('all'); setShf('all'); setSort('mo'); setMore(false); };
+  const reset = () => { setBounds({}); setFs([]); setScope('all'); setLiq('on'); setSec('all'); setShf('all'); setSort('mo'); setMore(false); };
   const res = useMemo(() => {
     const idx = (n: string) => new Set((DATA_MEMBERS[n] || []).map(m => m.t));
     const sc = scope === 'sh' ? null : scope === 'watch' ? new Set(watch) : scope === 'all' ? undefined : idx(scope);
     let r = STOCKS.filter(s => (scope === 'sh' ? isSharia(s.t) : sc === undefined ? true : sc!.has(s.t)) && (liq === 'off' || (s.val || 0) >= 2e6) && (sec === 'all' || secOf(s) === sec) && (shf === 'all' || verdict(s).k === shf));
     const has = (s: Stock) => (k: string) => tags(s).includes(k);
     for (const v of fs) { const f = FILTERS.find(x => x.value === v)!; r = r.filter(s => f.test(s, has(s))); }
+    r = r.filter(s => rangeMatch(s, bounds));
     const g = SCR_SORTS[sort].f;
     return r.sort((a, b) => g(b) - g(a) || (b.val || 0) - (a.val || 0));
-  }, [fs, scope, liq, sec, shf, sort, watch]);
+  }, [fs, scope, liq, sec, shf, sort, watch, bounds]);
   const secs = useMemo(() => Array.from(new Set(STOCKS.map(secOf))).filter(x => x !== 'غير مصنف').sort((a, b) => a.localeCompare(b, 'ar')), []);
   const shown = more ? res : res.slice(0, 25);
-  const active = fs.length + (scope !== 'all' ? 1 : 0) + (liq !== 'on' ? 1 : 0) + (sec !== 'all' ? 1 : 0) + (shf !== 'all' ? 1 : 0);
+  const active = Object.values(bounds).filter(b => b.min || b.max).length + fs.length + (scope !== 'all' ? 1 : 0) + (liq !== 'on' ? 1 : 0) + (sec !== 'all' ? 1 : 0) + (shf !== 'all' ? 1 : 0);
   return <>
     <div className="k-choice"><span className="k-label">الشروط الفنية (يمكن اختيار أكثر من شرط، والنتيجة تطابقها كلها)</span>
       <div className="k-chips">{FILTERS.map(f => <button key={f.value} type="button" className={fs.includes(f.value) ? 'on' : ''} aria-pressed={fs.includes(f.value)} onClick={() => toggle(f.value)}>{f.label}</button>)}</div></div>
@@ -300,12 +316,14 @@ function Screener({ watch }: { watch: string[] }) {
       <label className="k-field"><span className="k-label">الترتيب</span><select className="ep-select" value={sort} onChange={e => setSort(e.target.value)}>{Object.entries(SCR_SORTS).map(([k, v]) => <option key={k} value={k}>{v.l}</option>)}</select></label>
       <label className="k-field"><span className="k-label">السيولة</span><select className="ep-select" value={liq} onChange={e => { setLiq(e.target.value); setMore(false); }}><option value="on">أكبر من 2 مليون جنيه</option><option value="off">بدون حد</option></select></label>
     </div>
+    <RangeFields bounds={bounds} setBounds={b => { setBounds(b); setMore(false); }} />
+    <details className="ep-fold"><summary>فلاتري المحفوظة ({presets.length})</summary><Caption>تُحفظ الشروط والترتيب على هذا المتصفح فقط، بدون حساب أو مزامنة.</Caption><div className="ep-preset-save"><label className="k-field"><span className="k-label">اسم الفلتر</span><input type="text" maxLength={40} value={presetName} onChange={e => setPresetName(e.target.value)} /></label><button type="button" className="ep-btn" disabled={!presetSaved.ready} onClick={savePreset}>حفظ الحالي</button></div>{presetNote && <p role="status" className="k-caption">{presetNote}</p>}{presetSaved.message && <Caption>{presetSaved.message}</Caption>}{presets.map((p, i) => <div className="ep-preset-row" key={p.name}><button type="button" className="ep-btn" onClick={() => loadPreset(p.config)}>{p.name}</button><button type="button" className="ep-sh-reset" onClick={() => { setPresets(presets.filter((_, j) => i !== j)); setPresetNote('حُذف الفلتر.'); }}>حذف</button></div>)}</details>
     <div className="ep-scr-bar"><strong>{res.length} سهم</strong>{active > 0 && <button type="button" className="ep-more ep-reset" onClick={reset}>مسح الفلاتر ({active})</button>}</div>
     <Caption>الفلاتر وصف فني لحالة السهم وليست توصية. التصنيف الشرعي منقول من مصفى وكاشف وليس حكماً من هذا الموقع.</Caption>
-    <div className="ep-list">{shown.map(s => {
+    <StockResults rows={res}>    <div className="ep-list">{shown.map(s => {
       const m = momentum(s);
       return <StockRow key={s.t} s={s} extra={<><span className="ep-sub">زخم {m}/100 · RSI <bdi>{num(s.rsi, 0)}</bdi> · سيولة {big(s.val)} جنيه</span><span className="ep-tags">{tags(s).slice(0, 3).map(x => <span key={x} className="ep-tag">{x}</span>)}</span></>} />;
-    })}</div>
+    })}</div></StockResults>
     {res.length > 25 && !more && <button type="button" className="ep-more" onClick={() => setMore(true)}>عرض كل النتائج ({res.length})</button>}
     {res.length === 0 && <Callout title="لا نتائج" tone="note">لا يوجد سهم يطابق هذه الشروط الآن. خفّف بعض الشروط أو أوقف حد السيولة.</Callout>}
   </>;
@@ -462,6 +480,7 @@ function Snapshot({ s }: { s: Stock }) {
 }
 
 function Detail({ s, back }: { s: Stock; back: () => void }) {
+  const [panel, setPanel] = useState('overview');
   const p = pivots(s); const m = momentum(s); const tg = tags(s);
   const news = NEWS.filter(n => n.t === s.t).slice(0, 6);
   const pos = s.h52 && s.l52 && s.h52 > s.l52 ? Math.round(((s.c - s.l52) / (s.h52 - s.l52)) * 100) : null;
@@ -472,22 +491,12 @@ function Detail({ s, back }: { s: Stock; back: () => void }) {
         <div className="ep-meta"><bdi className="ep-code">{s.t}</bdi><span>{secOf(s)}</span><span dir="ltr">{s.n}</span><Verdict s={s} full />{isSharia(s.t) && <span className="ep-sh">ضمن قائمتك</span>}</div></div>
       <div className="ep-dp"><bdi className="ep-price big">{price(s.c)} <small>جنيه</small></bdi><bdi className={'ep-chg ' + dir(s.ch)}>{pct(s.ch)}</bdi><Star t={s.t} /></div>
     </div>
+    <div className="ep-detail-tabs" role="tablist" aria-label="تفاصيل السهم">{[{ k: 'overview', l: 'نظرة عامة' }, { k: 'financial', l: 'مالي' }, { k: 'technical', l: 'فني' }, { k: 'news', l: 'أخبار' }, { k: 'sources', l: 'المصادر' }].map(t => <button type="button" key={t.k} id={'dt-' + t.k} role="tab" aria-selected={panel === t.k} aria-controls="stock-panel" tabIndex={panel === t.k ? 0 : -1} className={panel === t.k ? 'on' : ''} onClick={() => setPanel(t.k)} onKeyDown={e => { const ks = ['overview','financial','technical','news','sources']; if (['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) { e.preventDefault(); const k = e.key === 'Home' ? ks[0] : e.key === 'End' ? ks[4] : ks[(ks.indexOf(panel) + (e.key === 'ArrowLeft' ? 1 : 4)) % 5]; setPanel(k); setTimeout(() => document.getElementById('dt-' + k)?.focus(), 0); } }}>{t.l}</button>)}</div>
+    <div id="stock-panel" role="tabpanel" aria-labelledby={'dt-' + panel} className="ep-detail-panel">
+    {panel === 'overview' && <>
     {s.chart ? <Chart s={s} /> : <Callout title="لا يوجد رسم بياني" tone="note">مصدر الأسعار التاريخية لا يغطي هذا السهم اليوم. باقي المؤشرات من بيانات الجلسة.</Callout>}
-    <div className="ep-grid3">
-      <Stat label="درجة الزخم" value={m + '/100'} sub={momentumLabel(m)} />
-      <Stat label="RSI (14)" value={num(s.rsi, 0)} sub={s.rsi >= 70 ? 'تشبع شراء' : s.rsi <= 30 ? 'تشبع بيع' : 'محايد'} />
-      <Stat label="القوة النسبية" value={s.rk !== undefined ? String(s.rk) : '—'} sub="من 100" />
-    </div>
-    {tg.length > 0 && <div className="ep-tags big">{tg.map(x => <span key={x} className="ep-tag">{x}</span>)}</div>}
     <Group label="لقطة السوق" heading="سيولة ونطاق السعر"><Snapshot s={s} /></Group>
-    <Group label="تسعة فحوصات" heading="قراءة السهم"><Checks s={s} /></Group>
-    <Group label="أرقام مالية" heading="التحليل المالي"><FinBlock s={s} /></Group>
-    {s.chart && <Group label="مقارنة" heading="السهم مقابل السوق والقطاع"><VsChart s={s} /></Group>}
-    <Group label="مؤشرات فنية" heading="المؤشرات الفنية"><Technicals s={s} /></Group>
-    <Group label="مستويات" heading="الدعم والمقاومة">
-      <Facts items={[{ label: 'مقاومة 2', value: num(p.R2) }, { label: 'مقاومة 1', value: num(p.R1) }, { label: 'نقطة الارتكاز', value: num(p.P) }, { label: 'دعم 1', value: num(p.S1) }, { label: 'دعم 2', value: num(p.S2) }]} />
-      <Caption>نقاط الارتكاز محسوبة من أعلى {num(s.h)} وأدنى {num(s.l)} وإغلاق {num(s.c)} لآخر جلسة، وتصلح كمرجع لجلسة الغد.{s.sup && s.res ? ` الخطوط المتقطعة في الرسم قمم وقيعان حقيقية من آخر 90 جلسة. دعم: ${(s.sup as number[]).map(v => num(v)).join('، ') || 'لا يوجد'}. مقاومة: ${(s.res as number[]).map(v => num(v)).join('، ') || 'لا يوجد'}.` : ''}</Caption>
-    </Group>
+    <Group label="ملخص" heading="سجل السهم"><Paragraph2 s={s} pos={pos} /></Group>
     <Group label="تفاصيل" heading="أرقام أخرى">
       <Facts items={[
         { label: 'ATR (متوسط المدى)', value: num(s.atr) }, { label: 'القيمة السوقية', value: big(s.mc) + ' جنيه' },
@@ -495,9 +504,27 @@ function Detail({ s, back }: { s: Stock; back: () => void }) {
         { label: 'أسبوع / شهر', value: `${pct(s.pw)} / ${pct(s.p1m)}` }, { label: '3 شهور / منذ بداية العام', value: `${pct(s.p3m)} / ${pct(s.pytd)}` }, { label: 'سنة', value: pct(s.py) },
       ]} />
     </Group>
-    <Group label="ملخص" heading="سجل السهم"><Paragraph2 s={s} pos={pos} /></Group>
-    {news.length > 0 && <Group label="آخر الأيام" heading="أخبار وإفصاحات السهم"><div className="ep-list">{news.map(n => <NewsItem key={n.u} n={n} />)}</div></Group>}
+    </>}
+    {panel === 'financial' && <><FinBlock s={s} /><Definitions financial /><Caption>المصدر: TradingView. وقت جلب الموقع {META.asof}، وليس بالضرورة تاريخ القوائم المالية. فترة كل رقم حسب المصدر، والتغطية جزئية.</Caption></>}
+    {panel === 'technical' && <>
+    <div className="ep-grid3">
+      <Stat label="درجة الزخم" value={m + '/100'} sub={momentumLabel(m)} />
+      <Stat label="RSI (14)" value={num(s.rsi, 0)} sub={s.rsi >= 70 ? 'تشبع شراء' : s.rsi <= 30 ? 'تشبع بيع' : 'محايد'} />
+      <Stat label="القوة النسبية" value={s.rk !== undefined ? String(s.rk) : '—'} sub="من 100" />
+    </div>
+    {tg.length > 0 && <div className="ep-tags big">{tg.map(x => <span key={x} className="ep-tag">{x}</span>)}</div>}
+    <Group label="فحوصات وصفية" heading="قراءة السهم"><Checks s={s} /></Group>
+    {s.chart && <Group label="مقارنة" heading="السهم مقابل السوق والقطاع"><VsChart s={s} /></Group>}
+    <Group label="مؤشرات فنية" heading="المؤشرات الفنية"><Technicals s={s} /></Group>
+    <Group label="مستويات" heading="الدعم والمقاومة">
+      <Facts items={[{ label: 'مقاومة 2', value: num(p.R2) }, { label: 'مقاومة 1', value: num(p.R1) }, { label: 'نقطة الارتكاز', value: num(p.P) }, { label: 'دعم 1', value: num(p.S1) }, { label: 'دعم 2', value: num(p.S2) }]} />
+      <Caption>نقاط الارتكاز محسوبة من أعلى {num(s.h)} وأدنى {num(s.l)} وإغلاق {num(s.c)} لآخر جلسة، وتصلح كمرجع لجلسة الغد.{s.sup && s.res ? ` الخطوط المتقطعة في الرسم قمم وقيعان حقيقية من آخر 90 جلسة. دعم: ${(s.sup as number[]).map(v => num(v)).join('، ') || 'لا يوجد'}. مقاومة: ${(s.res as number[]).map(v => num(v)).join('، ') || 'لا يوجد'}.` : ''}</Caption>
+    </Group>
     <Group label="إدارة المخاطرة" heading="حاسبة الصفقة لهذا السهم"><Caption>القيم الأولية: الدخول عند الإغلاق، وقف الخسارة عند الدعم 1، الهدف عند المقاومة 1. عدّلها كما تريد.</Caption><Calc entry0={s.c} stop0={p.S1 < s.c ? p.S1 : undefined} target0={p.R1} /></Group>
+    <Definitions /><Caption>مؤشرات الجلسة من TradingView، والتاريخ من Yahoo Finance. آخر جلسة {META.session}، وقد يتأخر التاريخ عن السعر الحالي. لا توصيات شراء أو بيع.</Caption></>}
+    {panel === 'news' && <><Caption>أخبار متاحة حتى جلب الموقع {META.asof}؛ ليست تغطية كاملة.</Caption>{news.length ? <div className="ep-list">{news.map(n => <NewsItem key={n.u} n={n} />)}</div> : <Callout title="لا أخبار متاحة" tone="note">لا توجد أخبار لهذا السهم ضمن الأخبار التي جُلبت، وهذا لا يعني عدم وجود إفصاحات.</Callout>}</>}
+    {panel === 'sources' && <><Group heading="مصادر البيانات وحدودها"><Caption>آخر جلسة {META.session} · آخر جلب {META.asof}. وقت الجلب لا يثبت حداثة كل مصدر. البيانات ليست لحظية ولا توجد ضمانات لاكتمالها.</Caption><ul className="ep-source-list"><li><TextLink href="https://www.tradingview.com/">TradingView</TextLink>: الأسعار والمؤشرات واللقطات المالية. تاريخ القوائم المالية التفصيلي غير متاح لدينا لكل رقم.</li><li><TextLink href="https://finance.yahoo.com/">Yahoo Finance</TextLink>: الرسم التاريخي، وقد يتأخر جلسة ولا يغطي كل الأسهم.</li><li><TextLink href="https://openstockeg.com/sectors">OpenStockEG</TextLink>: القطاعات ومكونات المؤشرات. بعض القطاعات تُستكمل من مصادر خارجية.</li><li><TextLink href="https://musaffa.com/stock-screener/eg/">مصفى</TextLink> و<TextLink href="https://kasheif.com/">كاشف</TextLink>: تصنيفات طرف ثالث، وليست فتوى من الموقع. غير مدرج لا يعني غير متوافق.</li><li><TextLink href="https://marketmakerseg.com/news">Market Makers</TextLink>: الأخبار والإفصاحات بروابطها الأصلية.</li></ul><Verdict s={s} full /><Caption>قد تختلف البيانات عن وسيطك. راجع تقارير الشركة والمصدر الأصلي قبل أي قرار.</Caption></Group></>}
+    </div>
   </>;
 }
 function Paragraph2({ s, pos }: { s: Stock; pos: number | null }) {
@@ -571,10 +598,10 @@ function Fin({ watch }: { watch: string[] }) {
     </div>
     <Caption>{pool.length} سهم في النطاق، منها {withVal.length} لها بيانات في هذا الترتيب{noVal > 0 ? ` و${noVal} بدون بيانات` : ''}. أرقام مالية وصفية من TradingView (آخر قوائم متاحة)، وتغطيتها ناقصة لبعض الأسهم المصرية، وقد تختلف عن تقارير الشركات. ليست توصية.</Caption>
     {pool.length === 0 && <Callout title="لا أسهم" tone="note">قائمة المتابعة فارغة. أضف أسهماً بالنجمة أو اختر نطاقاً آخر.</Callout>}
-    <div className="ep-list">{rows.map(s => { const b = finBits(s); return <StockRow key={s.t} s={s} extra={<>
+    <StockResults rows={withVal}>    <div className="ep-list">{rows.map(s => { const b = finBits(s); return <StockRow key={s.t} s={s} extra={<>
       <span className="ep-sub">القيمة السوقية {big(s.mc)} جنيه</span>
       {b.length > 0 && <span className="ep-tags">{b.map(x => <span key={x} className="ep-tag">{x}</span>)}</span>}
-    </>} />; })}</div>
+    </>} />; })}</div></StockResults>
     {withVal.length > 15 && <button type="button" className="ep-more" onClick={() => setMore(!more)}>{more ? 'عرض أقل' : `عرض الكل (${withVal.length})`}</button>}
   </>;
 }
@@ -650,7 +677,7 @@ export function App() {
     <Tape watch={watch} />
     <Search />
     <nav className="ep-tabs" aria-label="الأقسام">{TABS.map(t => <button key={t.v} type="button" className={tab === t.v && !s && !selSec ? 'on' : ''} aria-pressed={tab === t.v && !s && !selSec} onClick={() => goTab(t.v)}>{t.l}{t.v === 'watch' && watch.length ? ` (${watch.length})` : ''}</button>)}</nav>
-    {s ? <Detail s={s} back={() => setSel(null)} /> : selSec ? (selSec.startsWith('IDX:') ? <IndexDetail name={selSec.slice(4)} back={() => setSelSec(null)} /> : <SectorDetail code={selSec} back={() => setSelSec(null)} />) :
+    {s ? <Detail key={s.t} s={s} back={() => setSel(null)} /> : selSec ? (selSec.startsWith('IDX:') ? <IndexDetail name={selSec.slice(4)} back={() => setSelSec(null)} /> : <SectorDetail code={selSec} back={() => setSelSec(null)} />) :
       tab === 'market' ? <Market openSector={setSelSec} /> : tab === 'watch' ? <Watch list={watch} add={addMany} /> : tab === 'sharia' ? <Sharia /> : tab === 'sectors' ? <Sectors openSector={setSelSec} /> : tab === 'fin' ? <Fin watch={watch} /> : tab === 'news' ? <News watch={watch} /> : tab === 'screener' ? <Screener watch={watch} /> : <Tools />}
     {(watchSaved.message || themeSaved.message) && <Caption>{watchSaved.message || themeSaved.message}</Caption>}
     <Closing>المصادر: أسعار ومؤشرات EGX من TradingView، الأسعار التاريخية من Yahoo Finance، أسماء وتصنيف ومؤشرات القطاعات من openstockeg.com/sectors، وتصنيفات الشريعة من مصفى وكاشف، والأخبار والإفصاحات من marketmakerseg.com. بيانات مجانية قد تتأخر أو تختلف عن وسيطك. للمعلومات فقط وليست توصية بشراء أو بيع.</Closing>

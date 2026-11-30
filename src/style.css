@@ -295,3 +295,46 @@ body { background: radial-gradient(1200px 380px at 50% -120px, rgb(59 91 219 / .
 .ep-hero .ep-brand { background: linear-gradient(90deg, #eef8ff, #b7e5ff 55%, #78e5df); -webkit-background-clip: text; background-clip: text; }
 .ep-hero .ep-home::after { background: linear-gradient(90deg, #98a4f2, #63d8dd); }
 .ep-hero .ep-clock { background: rgb(7 23 45 / .62); border-color: rgb(114 211 228 / .22); }
+/* Research tools: restrained, mobile-first tables, ranges and sub-tabs. */
+.ep-results-toolbar { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-top: 4px; }
+.ep-results-toolbar .ep-seg { margin: 0; }
+.ep-col-picker { font-size: 12px; max-width: 210px; }
+.ep-col-picker summary { cursor: pointer; padding: 10px 4px; color: var(--ep-acc); }
+.ep-col-picker > div { display: grid; gap: 8px; padding: 10px; background: var(--ep-card); border: 1px solid var(--ds-hairline); border-radius: 12px; }
+.ep-col-picker label { display: flex; gap: 8px; align-items: center; min-height: 28px; }
+.ep-table-wrap { overflow-x: auto; border: 1px solid var(--ds-hairline); border-radius: 16px; background: var(--ep-card); }
+.ep-stock-table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; text-align: right; }
+.ep-stock-table th, .ep-stock-table td { padding: 12px; border-bottom: 1px solid var(--ds-hairline); white-space: nowrap; text-align: center; }
+.ep-stock-table thead th { color: var(--ds-ink-2); background: var(--ds-muted); font-weight: 600; }
+.ep-stock-table tbody tr:last-child > * { border-bottom: 0; }
+.ep-stock-table th:first-child { position: sticky; right: 0; z-index: 1; background: var(--ep-card); min-width: 172px; max-width: 210px; text-align: right; box-shadow: -3px 0 5px rgb(15 30 60 / .04); }
+.ep-stock-table thead th:first-child { background: var(--ds-muted); }
+.ep-stock-table button:not(.ep-star) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.ep-stock-table .ep-table-name { white-space: normal; text-align: right; width: 170px; font-weight: 600; line-height: 1.65; }
+.ep-table-name span { display: block; font-size: 11px; color: var(--ds-ink-2); font-weight: 400; margin-top: 3px; }
+.ep-table-name bdi { color: var(--ep-acc); font-weight: 600; }
+.ep-range-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.ep-range-fields fieldset { border: 1px solid var(--ds-hairline); border-radius: 12px; margin: 0; padding: 10px; min-width: 0; }
+.ep-range-fields legend { font-size: 12px; padding: 0 5px; color: var(--ds-ink-2); }
+.ep-range-fields fieldset > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ep-range-fields input { width: 100%; min-width: 0; }
+.ep-range-error { color: var(--ds-red); display: block; font-size: 12px; margin-top: 8px; }
+.ep-preset-save { display: flex; align-items: end; gap: 10px; margin: 12px 0; }
+.ep-preset-save .k-field { flex: 1; min-width: 0; }
+.ep-preset-save input { width: 100%; }
+.ep-preset-row { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.ep-detail-tabs { display: flex; border-bottom: 1px solid var(--ds-hairline); gap: 4px; overflow-x: auto; padding-bottom: 8px; }
+.ep-detail-tabs button { white-space: nowrap; font: inherit; font-size: 13px; padding: 10px 14px; border: 0; border-radius: 10px; background: transparent; color: var(--ds-ink-2); cursor: pointer; }
+.ep-detail-tabs button.on { color: var(--ep-acc); background: var(--ep-chip); font-weight: 600; }
+.ep-detail-panel { display: flex; flex-direction: column; gap: 14px; }
+.ep-defs { margin: 12px 0 0; }
+.ep-defs > div { margin-bottom: 12px; }
+.ep-defs dt { font-size: 14px; font-weight: 600; }
+.ep-defs dd { margin: 4px 0 0; font-size: 13px; color: var(--ds-ink-2); line-height: 1.8; }
+.ep-source-list { margin: 0; padding-inline-start: 20px; font-size: 14px; line-height: 1.9; }
+.ep-source-list li { margin-bottom: 10px; }
+@media (max-width: 600px) { .ep-range-fields { grid-template-columns: 1fr; } .ep-stock-table th, .ep-stock-table td { padding: 10px; } }
+/* Visible autonomous hero drift, independent of touch input. */
+.ep-hero-img { inset: -12px; animation: ep-pan-visible 12s ease-in-out infinite alternate; will-change: transform; }
+@keyframes ep-pan-visible { from { transform: scale(1.04) translate3d(-10px, -3px, 0); } to { transform: scale(1.16) translate3d(12px, 5px, 0); } }
+@media (prefers-reduced-motion: reduce) { .ep-hero-img { animation: none; will-change: auto; } }
