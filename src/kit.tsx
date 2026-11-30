@@ -15,9 +15,7 @@ export function Facts({ items }: { items: { label: string; value: React.ReactNod
   return <dl className="k-facts">{items.map((i, n) => <div key={n}><dt>{i.label}</dt><dd><bdi dir="ltr">{i.value}</bdi></dd></div>)}</dl>;
 }
 export function ChoiceRow({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
-  return <div className="k-choice"><div className="k-label">{label}</div><div className="k-chips" role="radiogroup" aria-label={label}>
-    {options.map(o => <button type="button" role="radio" aria-checked={value === o.value} key={o.value} className={value === o.value ? 'on' : ''} onClick={() => onChange(o.value)}>{o.label}</button>)}
-  </div></div>;
+  return <label className="k-field k-compact-choice"><span className="k-label">{label}</span><select className="ep-select" value={value} onChange={e => onChange(e.target.value)}>{options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>;
 }
 export function TextField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return <label className="k-field"><span className="k-label">{label}</span><input type="text" inputMode="decimal" value={value} onChange={e => onChange(e.target.value)} /></label>;

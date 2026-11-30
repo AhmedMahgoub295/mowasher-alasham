@@ -347,3 +347,9 @@ body { background: radial-gradient(1200px 380px at 50% -120px, rgb(59 91 219 / .
 /* Full-width sector names stay readable on narrow screens. */
 .ep-scr-sel > .k-field:first-child { grid-column: 1 / -1; }
 .ep-scope-filter .ep-select { margin: 8px 0 12px; }
+
+.ep-control-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.k-compact-choice { min-width: 0; gap: 6px; }
+.k-compact-choice .ep-select { min-height: 46px; font-size: 13px; }
+.ep-fold > .k-callout { margin-top: 8px; }
+@media(max-width: 360px) { .ep-control-pair { grid-template-columns: 1fr; } }

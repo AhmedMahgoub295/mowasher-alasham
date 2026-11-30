@@ -165,7 +165,8 @@ function Sharia() {
   const cnt = (f: string) => all.filter(r => shMatch(r.x, f)).length;
   return <>
     <div className="ep-grid3"><Stat label="أسهم قائمتك" value={String(SHARIA.length)} sub={allFound.length + ' بياناتها متاحة'} /><Stat label="متوسط التغير" value={pct(avg)} d={dir(avg)} /><Stat label="صاعد / هابط" value={up + ' / ' + down} /></div>
-    <Callout title="عن التصنيفات" tone="note">القائمة قائمتك أنت (45 سهماً). التصنيفات المعروضة منقولة كما هي من موقعي <TextLink href="https://musaffa.com/stock-screener/eg/">مصفى</TextLink> و<TextLink href="https://kasheif.com/">كاشف</TextLink> وهما يختلفان في المنهجية، وليست حكماً شرعياً من هذا الموقع. «غير مدرج في كاشف» تعني أن السهم غير موجود في قائمة كاشف المتوافقة، وليست حكماً بعدم التوافق. راجع المصدر وجهة الفتوى قبل أي قرار.</Callout>
+    <Caption>قائمتك (45 سهماً). التصنيف من مصفى وكاشف، وليس حكماً شرعياً من الموقع.</Caption>
+    <details className="ep-fold"><summary>مصادر التصنيف وحدوده</summary>    <Callout title="عن التصنيفات" tone="note">القائمة قائمتك أنت (45 سهماً). التصنيفات المعروضة منقولة كما هي من موقعي <TextLink href="https://musaffa.com/stock-screener/eg/">مصفى</TextLink> و<TextLink href="https://kasheif.com/">كاشف</TextLink> وهما يختلفان في المنهجية، وليست حكماً شرعياً من هذا الموقع. «غير مدرج في كاشف» تعني أن السهم غير موجود في قائمة كاشف المتوافقة، وليست حكماً بعدم التوافق. راجع المصدر وجهة الفتوى قبل أي قرار.</Callout></details>
     <div className="ep-sh-controls">
       <div className="ep-sh-controls-head"><strong>تصفية وترتيب القائمة</strong><button type="button" className="ep-sh-reset" disabled={flt === 'all' && sort === 'ch'} onClick={() => { setFlt('all'); setSort('ch'); }}>إعادة ضبط</button></div>
       <div className="ep-sh-controls-grid">
@@ -254,8 +255,8 @@ function News({ watch }: { watch: string[] }) {
   const list = NEWS.filter(n => (cat === 'الكل' || n.cat === cat) && (scope === 'all' || (scope === 'watch' ? watch.includes(n.t) : isSharia(n.t))));
   const shown = more ? list : list.slice(0, 20);
   return <>
-    <ChoiceRow label="النوع" value={cat} onChange={v => { setCat(v); setMore(false); }} options={CATS.map(c => ({ value: c, label: c }))} />
-    <ChoiceRow label="النطاق" value={scope} onChange={v => { setScope(v); setMore(false); }} options={[{ value: 'all', label: 'كل الشركات' }, { value: 'watch', label: 'قائمة المتابعة' }, { value: 'sh', label: 'قائمة الشريعة' }]} />
+    <div className="ep-control-pair">    <ChoiceRow label="النوع" value={cat} onChange={v => { setCat(v); setMore(false); }} options={CATS.map(c => ({ value: c, label: c }))} />
+    <ChoiceRow label="النطاق" value={scope} onChange={v => { setScope(v); setMore(false); }} options={[{ value: 'all', label: 'كل الشركات' }, { value: 'watch', label: 'قائمة المتابعة' }, { value: 'sh', label: 'قائمة الشريعة' }]} /></div>
     <Caption>{list.length} خبر وإفصاح من آخر أيام. إفصاحات البورصة المصرية وأخبار الشركات عبر marketmakerseg.com، والرابط يفتح الخبر الأصلي عندهم.</Caption>
     <div className="ep-list">{shown.map(n => <NewsItem key={n.u} n={n} />)}</div>
     {list.length > 20 && !more && <button type="button" className="ep-more" onClick={() => setMore(true)}>عرض الكل ({list.length})</button>}
@@ -359,7 +360,7 @@ function Calc({ entry0, stop0, target0 }: { entry0?: number; stop0?: number; tar
 function Tools() {
   return <>
     <Group label="إدارة المخاطرة" heading="حاسبة حجم الصفقة"><Caption>تحدد عدد الأسهم بحيث لو ضرب وقف الخسارة تخسر نسبة محددة من رأس مالك فقط. أرقامك تبقى في المتصفح ولا تُرسل لأحد.</Caption><Calc /></Group>
-    <Group label="شرح سريع" heading="المؤشرات المستخدمة">
+    <details className="ep-fold"><summary>شرح المؤشرات المستخدمة</summary>    <Group label="شرح سريع" heading="المؤشرات المستخدمة">
       <Facts items={[
         { label: 'RSI', value: 'مقياس من 0 إلى 100. فوق 70 تشبع شراء، تحت 30 تشبع بيع.' },
         { label: 'MACD', value: 'يقارن متوسطين لقياس الزخم. فوق خط الإشارة يعني زخماً إيجابياً.' },
@@ -368,7 +369,7 @@ function Tools() {
         { label: 'نقاط الارتكاز', value: 'مستويات محسوبة من أعلى وأدنى وإغلاق الجلسة السابقة لتقدير دعم ومقاومة الجلسة التالية.' },
         { label: 'درجة الزخم', value: 'تقدير فني من 0 إلى 100 يجمع الاتجاه وMACD وRSI والحجم. ليست احتمال نجاح.' },
       ]} />
-    </Group>
+    </Group></details>
   </>;
 }
 
@@ -522,7 +523,7 @@ function Detail({ s, back }: { s: Stock; back: () => void }) {
       <Facts items={[{ label: 'مقاومة 2', value: num(p.R2) }, { label: 'مقاومة 1', value: num(p.R1) }, { label: 'نقطة الارتكاز', value: num(p.P) }, { label: 'دعم 1', value: num(p.S1) }, { label: 'دعم 2', value: num(p.S2) }]} />
       <Caption>نقاط الارتكاز محسوبة من أعلى {num(s.h)} وأدنى {num(s.l)} وإغلاق {num(s.c)} لآخر جلسة، وتصلح كمرجع لجلسة الغد.{s.sup && s.res ? ` الخطوط المتقطعة في الرسم قمم وقيعان حقيقية من آخر 90 جلسة. دعم: ${(s.sup as number[]).map(v => num(v)).join('، ') || 'لا يوجد'}. مقاومة: ${(s.res as number[]).map(v => num(v)).join('، ') || 'لا يوجد'}.` : ''}</Caption>
     </Group>
-    <Group label="إدارة المخاطرة" heading="حاسبة الصفقة لهذا السهم"><Caption>القيم الأولية: الدخول عند الإغلاق، وقف الخسارة عند الدعم 1، الهدف عند المقاومة 1. عدّلها كما تريد.</Caption><Calc entry0={s.c} stop0={p.S1 < s.c ? p.S1 : undefined} target0={p.R1} /></Group>
+    <details className="ep-fold"><summary>حاسبة حجم الصفقة</summary>    <Group label="إدارة المخاطرة" heading="حاسبة الصفقة لهذا السهم"><Caption>القيم الأولية: الدخول عند الإغلاق، وقف الخسارة عند الدعم 1، الهدف عند المقاومة 1. عدّلها كما تريد.</Caption><Calc entry0={s.c} stop0={p.S1 < s.c ? p.S1 : undefined} target0={p.R1} /></Group></details>
     <Definitions /><Caption>مؤشرات الجلسة من TradingView، والتاريخ من Yahoo Finance. آخر جلسة {META.session}، وقد يتأخر التاريخ عن السعر الحالي. لا توصيات شراء أو بيع.</Caption></>}
     {panel === 'news' && <><Caption>أخبار متاحة حتى جلب الموقع {META.asof}؛ ليست تغطية كاملة.</Caption>{news.length ? <div className="ep-list">{news.map(n => <NewsItem key={n.u} n={n} />)}</div> : <Callout title="لا أخبار متاحة" tone="note">لا توجد أخبار لهذا السهم ضمن الأخبار التي جُلبت، وهذا لا يعني عدم وجود إفصاحات.</Callout>}</>}
     {panel === 'sources' && <><Group heading="مصادر البيانات وحدودها"><Caption>آخر جلسة {META.session} · آخر جلب {META.asof}. وقت الجلب لا يثبت حداثة كل مصدر. البيانات ليست لحظية ولا توجد ضمانات لاكتمالها.</Caption><ul className="ep-source-list"><li><TextLink href="https://www.tradingview.com/">TradingView</TextLink>: الأسعار والمؤشرات واللقطات المالية. تاريخ القوائم المالية التفصيلي غير متاح لدينا لكل رقم.</li><li><TextLink href="https://finance.yahoo.com/">Yahoo Finance</TextLink>: الرسم التاريخي، وقد يتأخر جلسة ولا يغطي كل الأسهم.</li><li><TextLink href="https://openstockeg.com/sectors">OpenStockEG</TextLink>: القطاعات ومكونات المؤشرات. مسميات القطاعات موحدة، وغير المتاح يظهر «غير مصنف» بدلاً من تخمينه من وصف النشاط.</li><li><TextLink href="https://musaffa.com/stock-screener/eg/">مصفى</TextLink> و<TextLink href="https://kasheif.com/">كاشف</TextLink>: تصنيفات طرف ثالث، وليست فتوى من الموقع. غير مدرج لا يعني غير متوافق.</li><li><TextLink href="https://marketmakerseg.com/news">Market Makers</TextLink>: الأخبار والإفصاحات بروابطها الأصلية.</li></ul><Verdict s={s} full /><Caption>قد تختلف البيانات عن وسيطك. راجع تقارير الشركة والمصدر الأصلي قبل أي قرار.</Caption></Group></>}
@@ -591,8 +592,8 @@ function Fin({ watch }: { watch: string[] }) {
   const rows = more ? withVal : withVal.slice(0, 15);
   const med = (k: (s: any) => any) => { const v = pool.map(k).filter(x => x !== undefined && x !== null && !isNaN(x)).sort((a: number, b: number) => a - b); return v.length ? v[Math.floor(v.length / 2)] : undefined; };
   return <>
-    <ChoiceRow label="النطاق" value={scope} onChange={v => { setScope(v); setMore(false); }} options={[{ value: 'sharia', label: 'قائمة الشريعة' }, { value: 'watch', label: 'قائمة المتابعة' }, { value: 'all', label: 'كل السوق' }]} />
-    <ChoiceRow label="الترتيب" value={sort} onChange={v => { setSort(v); setMore(false); }} options={Object.entries(FIN_SORTS).map(([k, x]) => ({ value: k, label: x.l }))} />
+    <div className="ep-control-pair">    <ChoiceRow label="النطاق" value={scope} onChange={v => { setScope(v); setMore(false); }} options={[{ value: 'sharia', label: 'قائمة الشريعة' }, { value: 'watch', label: 'قائمة المتابعة' }, { value: 'all', label: 'كل السوق' }]} />
+    <ChoiceRow label="الترتيب" value={sort} onChange={v => { setSort(v); setMore(false); }} options={Object.entries(FIN_SORTS).map(([k, x]) => ({ value: k, label: x.l }))} /></div>
     <div className="ep-grid3">
       <Stat label="وسيط P/E" value={num(med(s => (s.pe > 0 ? s.pe : undefined)), 1)} />
       <Stat label="وسيط عائد التوزيع" value={med(s => s.f?.dy) === undefined ? '—' : num(med(s => s.f?.dy), 2) + '%'} />
