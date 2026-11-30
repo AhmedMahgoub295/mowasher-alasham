@@ -14,7 +14,8 @@ export const BY: Record<string, Stock> = Object.fromEntries(STOCKS.map((s: Stock
 export const SHARIA: { t: string; ar: string }[] = DATA.sharia;
 export const SHARIA_SET = new Set(SHARIA.map(x => x.t));
 const AR: Record<string, string> = Object.fromEntries(SHARIA.map(x => [x.t, x.ar]));
-export const nameOf = (s: Stock) => AR[s.t] || s.ar || s.n;
+const NAME_FIX: Record<string,string> = {APSW:'العربية وبولفارا للغزل والنسيج (يونيراب)',SMFR:'سماد مصر (ايجيفرت)',ETRS:'المصرية لخدمات النقل والتجارة (إيجيترانس نوسكو)'};
+export const nameOf = (s: Stock) => NAME_FIX[s.t] || AR[s.t] || s.ar || s.n;
 export const isSharia = (t: string) => SHARIA_SET.has(t);
 
 export const num = (x: any, d = 2) => (x === null || x === undefined || isNaN(x) ? '—' : Number(x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));

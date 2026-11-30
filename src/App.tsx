@@ -66,15 +66,23 @@ function Stat({ label, value, sub, d, onClick }: { label: string; value: string;
 
 function membersOf(code: string) { return STOCKS.filter(s => s.sec === code); }
 
+function treeTiles(items: Stock[], x: number, y: number, w: number, h: number): any[] {
+  if (!items.length) return [];
+  if (items.length===1) return [{s:items[0],x,y,w,h}];
+  const sum=items.reduce((q,s)=>q+s.mc,0); let n=1,part=items[0].mc;
+  while(n<items.length-1 && Math.abs((part+items[n].mc)/sum-.5)<Math.abs(part/sum-.5)){part+=items[n].mc;n++;}
+  const ratio=part/sum;
+  return w>=h ? [...treeTiles(items.slice(0,n),x,y,w*ratio,h),...treeTiles(items.slice(n),x+w*ratio,y,w*(1-ratio),h)] : [...treeTiles(items.slice(0,n),x,y,w,h*ratio),...treeTiles(items.slice(n),x,y+h*ratio,w,h*(1-ratio))];
+}
 function Heatmap() {
-  const { open } = useContext(Ctx);
-  const [expanded, setExpanded] = useState(false);
-  const top = [...STOCKS].sort((a, b) => (b.val || 0) - (a.val || 0)).slice(0, 36);
-  return <><div className={"ep-heat" + (expanded ? " expanded" : "")}>{top.map(s => {
-    const a = Math.min(0.9, 0.18 + Math.abs(s.ch) / 6);
-    const bg = s.ch > 0.005 ? `rgba(23,138,91,${a})` : s.ch < -0.005 ? `rgba(237,49,62,${a})` : 'rgba(150,150,150,0.25)';
-    return <button type="button" key={s.t} className="ep-tile" style={{ background: bg }} onClick={() => open(s.t)} title={`${nameOf(s)} (${s.t}) · ${secOf(s)}`} aria-label={`${nameOf(s)} ${s.t} ${secOf(s)} ${pct(s.ch)}`}><bdi className="ep-tile-t">{s.t}</bdi><span className="ep-tile-name">{nameOf(s)}</span><span className="ep-tile-sec">{secOf(s)}</span><bdi className="ep-tile-c">{pct(s.ch)}</bdi></button>;
-  })}</div><button type="button" className="ep-more ep-heat-more" onClick={() => setExpanded(!expanded)}>{expanded ? 'عرض أقل' : 'عرض كل الأسهم الـ36'}</button></>;
+  const {open}=useContext(Ctx); const [count,setCount]=useState(30),[sector,setSector]=useState('all');
+  const box=useRef<HTMLDivElement>(null);const [width,setWidth]=useState(350);
+  useEffect(()=>{const ob=new ResizeObserver(es=>setWidth(es[0].contentRect.width));if(box.current)ob.observe(box.current);return ()=>ob.disconnect()},[]);
+  const height=width<500?470:430;
+  const items=STOCKS.filter(s=>s.mc>0&&(sector==='all'||s.sec===sector)).sort((a,b)=>b.mc-a.mc).slice(0,count);
+  const tiles=treeTiles(items,0,0,width,height);
+  return <><div className="ep-map-controls"><ChoiceRow label="حسب القطاع" value={sector} onChange={setSector} options={[{value:'all',label:'كل القطاعات'},...SECTORS.map(s=>({value:s.code,label:s.ar}))]} /><div className="ep-seg">{[30,70,100].map(n=><button type="button" key={n} className={count===n?'on':''} onClick={()=>setCount(n)}>أفضل {n}</button>)}</div></div>
+    <div ref={box} className="ep-treemap" style={{height}}>{tiles.map(({s,x,y,w,h})=>{const small=w<65||h<55;const bg=Math.abs(s.ch)<1?'#354353':s.ch>0?`hsl(151 55% ${Math.max(22,42-Math.abs(s.ch)*1.1)}%)`:`hsl(351 65% ${Math.max(22,44-Math.abs(s.ch)*1.1)}%)`;return <button type="button" key={s.t} className={'ep-tree-tile'+(small?' small':'')} style={{left:x+2,top:y+2,width:Math.max(0,w-4),height:Math.max(0,h-4),background:bg}} onClick={()=>open(s.t)} title={`${nameOf(s)} (${s.t}) · ${secOf(s)} · ${pct(s.ch)} · القيمة السوقية ${big(s.mc)}`} aria-label={`${nameOf(s)} ${s.t} ${secOf(s)} ${pct(s.ch)}`}><bdi>{s.t}</bdi>{w>85&&h>100&&<span className="ep-tree-name">{nameOf(s)}</span>}<bdi>{pct(s.ch)}</bdi></button>})}</div><Caption>{items.length} سهم · الحجم: القيمة السوقية · اللون: التغير اليومي. الرمادي لتغير أقل من 1٪. اضغط أي مساحة لاسم السهم والقطاع والتفاصيل.</Caption></>;
 }
 
 function InvestorFlows() {
@@ -109,7 +117,7 @@ function Market({ openSector }: { openSector: (c: string) => void }) {
       {META.indices.map((i: any) => <Stat key={i.name} label={i.name === 'EGX30' ? 'EGX30' : i.name === 'EGX70EWI' ? 'EGX70' : 'EGX100'} value={num(i.close, 0)} sub={pct(i.change)} d={dir(i.change)} onClick={() => openSector('IDX:' + i.name)} />)}
       {(() => { const m = (DATA_MEMBERS.EGX33 || []).map(x => BY[x.t]).filter(Boolean); const av = m.length ? m.reduce((q, s) => q + (s.ch || 0), 0) / m.length : 0; return m.length ? <Stat label="EGX33 الشريعة" value={pct(av)} sub={`متوسط ${m.length} سهم`} d={dir(av)} onClick={() => openSector('IDX:EGX33')} /> : null; })()}
     </div>
-    <section className="ep-heat-section" aria-labelledby="heat-heading"><h3 id="heat-heading">الخريطة الحرارية</h3><Caption>أكبر 36 سهماً بقيمة التداول · اللون يعبر عن تغير اليوم، وحجم المربعات متساوٍ. اضغط السهم للتفاصيل.</Caption><Heatmap /></section>
+    <section className="ep-heat-section" aria-labelledby="heat-heading"><h3 id="heat-heading">الخريطة الحرارية</h3><Caption>أكبر الأسهم بالقيمة السوقية، مع تصفية القطاع. الحجم يعكس القيمة السوقية واللون يعكس التغير اليومي.</Caption><Heatmap /></section>
     <InvestorFlows />
     <div className="ep-breadth" aria-label="اتساع السوق"><span className="up" style={{ flex: up }} /><span className="flat" style={{ flex: flat || 0.0001 }} /><span className="down" style={{ flex: down }} /></div>
     <div className="ep-breadth-l"><bdi className="up">{up} صاعد</bdi><bdi>{flat} ثابت</bdi><bdi className="down">{down} هابط</bdi></div>
