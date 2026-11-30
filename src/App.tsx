@@ -137,7 +137,7 @@ function Market({ openSector }: { openSector: (c: string) => void }) {
     <InvestorFlows />
     <div className="ep-breadth" aria-label="اتساع السوق"><span className="up" style={{ flex: up }} /><span className="flat" style={{ flex: flat || 0.0001 }} /><span className="down" style={{ flex: down }} /></div>
     <div className="ep-breadth-l"><bdi className="up">{up} صاعد</bdi><bdi>{flat} ثابت</bdi><bdi className="down">{down} هابط</bdi></div>
-    <Caption>أداء شهر: <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX30 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[0].perf1M)}</span></span>، <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX70 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[1].perf1M)}</span></span>، <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX100 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[2].perf1M)}</span></span>. قيمة التداول <bdi dir="ltr">{big(totalVal)}</bdi> جنيه. تصنيف الشريعة بجوار كل سهم منقول من مصفى وكاشف، وليس حكماً من هذا الموقع، والقطاعات موحدة حسب تصنيف القطاعات المنقول من OpenStockEG؛ ما لم يتحدد يظهر «غير مصنف».</Caption>
+    <Caption>أداء شهر: <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX30 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[0].perf1M)}</span></span>، <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX70 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[1].perf1M)}</span></span>، <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX100 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[2].perf1M)}</span></span>. قيمة التداول <bdi dir="ltr">{big(totalVal)}</bdi> جنيه. تصنيف الشريعة بجوار كل سهم منقول من مصفى وكاشف، وليس حكماً من هذا الموقع، والقطاعات حسب تصنيف البورصة المصرية الرسمي؛ ما لم يتحدد يظهر «غير مصنف».</Caption>
     <div className="ep-seg" role="tablist">{Object.entries(lists).map(([k, v]) => <button type="button" key={k} role="tab" aria-selected={lst === k} className={lst === k ? 'on' : ''} onClick={() => setLst(k)}>{v.label}</button>)}</div>
     <div className="ep-list">{cur.rows.slice(0, 5).map(s => <StockRow key={s.t} s={s} extra={cur.ex(s)} />)}</div>
     <details className="ep-fold"><summary>عرض المزيد</summary>
@@ -217,10 +217,8 @@ function Sharia() {
     {sorted.length === 0 && <Callout title="لا أسهم" tone="note">لا يوجد سهم في قائمتك بهذا التصنيف.</Callout>}
     <StockResults complianceOnly rows={sorted}>    <div className="ep-list">{sorted.map(s => {
       const m = momentum(s); const x = byT[s.t]; const tg = shTags(x);
-      return <StockRow key={s.t} s={s} extra={<>
-        <span className="ep-tags">{tg.map(q => <span key={q.t} className={'ep-tag ' + (q.c || '')}>{q.t}</span>)}</span>
-        <span className="ep-sub">زخم {m}/100 ({momentumLabel(m)}) · RSI <bdi>{num(s.rsi, 0)}</bdi> · سيولة {big(s.val)} جنيه</span>
-      </>} />;
+      const main = tg.find(q => q.c === 'ok') || tg[1] || tg[0];
+      return <StockRow key={s.t} s={s} extra={<span className="ep-sub">{main ? main.t : 'لا تصنيف'} · زخم {m}/100 · RSI <bdi>{num(s.rsi, 0)}</bdi></span>} />;
     })}</div></StockResults>
     {missing.length > 0 && <Callout title="بدون بيانات" tone="warning">{missing.map(r => `${r.x.ar} (${r.x.t}، ${secOf(BY[r.x.t] || r.x)})`).join('، ')}: غير موجود في مصدر الأسعار اليوم، ربما تغير رمزه أو تم إيقافه.</Callout>}
     <Caption>مصدر التصنيفات: مصفى (musaffa.com) وكاشف (kasheif.com)، آخر تحديث مع بيانات السوق. نسبة التطهير ودرجة النقاء من كاشف.</Caption>
@@ -235,7 +233,7 @@ function Sectors({ openSector }: { openSector: (c: string) => void }) {
     .sort((a, b) => sort === 'chg' ? (b.chg ?? -99) - (a.chg ?? -99) : sort === 'val' ? b.val - a.val : a.ar.localeCompare(b.ar, 'ar'));
   return <>
     <h2 className="ep-dt">أداء القطاعات اليوم</h2>
-    <Caption>مؤشرات قطاعات EGX الرسمية بحسب آخر جلسة ({META.session}). الأسماء والتصنيف كما في openstockeg.com/sectors. أرقام المؤشرات مأخوذة من تلك الصفحة، وعدد الأسهم والسيولة محسوبة من بيانات هذا الموقع.</Caption>
+    <Caption>تصنيف القطاعات وأسماؤها من جدول مراقبة السوق في موقع البورصة المصرية الرسمي، بحسب آخر جلسة ({META.session}). تغير القطاع محسوب من أسهمه في بيانات هذا الموقع ومرجّح بالسيولة، وليس مؤشر قطاع رسمي.</Caption>
     <ChoiceRow label="الترتيب" value={sort} onChange={setSort} options={[{ value: 'chg', label: 'الأفضل أداءً' }, { value: 'val', label: 'السيولة' }, { value: 'name', label: 'الاسم' }]} />
     <details className="ep-fold"><summary>ملخص أداء القطاعات بالأشرطة</summary><div className="ep-secs">{secs.map(x => <div key={x.code} className="ep-sec">
       <div className="ep-sec-h"><span>{x.ar}</span><bdi className={dir(x.chg)}>{pct(x.chg)}</bdi></div>
@@ -244,7 +242,7 @@ function Sectors({ openSector }: { openSector: (c: string) => void }) {
     <div className="ep-list">{rows.map(x => <button type="button" key={x.code} className="ep-row ep-row-open ep-sec-card" onClick={() => openSector(x.code)}>
       <span className="ep-row-main"><span className="ep-name">{x.ar}</span><span className="ep-meta"><bdi className="ep-code">{x.code}</bdi><span dir="ltr">{x.en}</span></span>
         <span className="ep-sub">{x.n} سهم · {x.up} صاعد / {x.down} هابط · سيولة {big(x.val)} جنيه</span></span>
-      <span className="ep-row-num"><bdi className="ep-price">{x.close !== undefined ? num(x.close) : '—'}</bdi><bdi className={'ep-chg ' + dir(x.chg)}>{x.chg !== undefined ? pct(x.chg) : '—'}</bdi></span>
+      <span className="ep-row-num"><bdi className={'ep-chg ' + dir(x.chg)}>{x.chg !== undefined ? pct(x.chg) : '—'}</bdi></span>
     </button>)}</div>
   </>;
 }
@@ -267,7 +265,7 @@ function IndexDetail({ name, back }: { name: string; back: () => void }) {
     <div className="ep-grid3" style={{ marginTop: 12 }}>{info ? <Stat label="المؤشر" value={num(info.close, 0)} sub={pct(info.change)} d={dir(info.change)} /> : null}<Stat label="الأسهم" value={String(mem.length)} sub={`${up} صاعد`} /><Stat label="متوسط التغير" value={pct(avg)} d={dir(avg)} /></div>
     <ChoiceRow label="الترتيب" value={sort} onChange={setSort} options={opts} />
     <Group label={`${rows.length} سهم`} heading="أسهم المؤشر"><div className="ep-list">{rows.map(r => <StockRow key={r.t} s={r.s} extra={<span className="ep-sub">{r.w !== undefined ? <>الوزن <bdi>{r.w.toFixed(2)}%</bdi> · </> : null}سيولة {big(r.s.val)} جنيه</span>} />)}</div></Group>
-    <Caption>{name === 'EGX33' ? 'مكونات EGX33 كما تعرضها كاشف (kasheif.com)، وهي الأسهم المتوافقة من المؤشر بحسب كاشف، فقد تكون أقل من 33 سهماً. مستوى المؤشر نفسه غير متاح تلقائياً هنا، والرقم المعروض هو متوسط تغير الأسهم المعروضة وليس تغير المؤشر.' : `المكونات والأوزان من openstockeg.com بحسب آخر تحديث للمؤشر (${MEM_DATE[name] || '—'}).`} تتغير تركيبة المؤشرات دورياً، وقد تختلف عن القائمة الرسمية لدى EGX.{missing > 0 ? ` ${missing} سهماً غير موجود في مصدر الأسعار اليوم.` : ''} المؤشرات الأخرى متساوية الأوزان، وللمعلومات فقط.</Caption>
+    <Caption>{name === 'EGX33' ? 'مكونات EGX33 كما تعرضها كاشف (kasheif.com)، وهي الأسهم المتوافقة من المؤشر بحسب كاشف، فقد تكون أقل من 33 سهماً. مستوى المؤشر نفسه غير متاح تلقائياً هنا، والرقم المعروض هو متوسط تغير الأسهم المعروضة وليس تغير المؤشر.' : `المكونات والأوزان بحسب آخر تحديث متاح للمؤشر (${MEM_DATE[name] || '—'}).`} تتغير تركيبة المؤشرات دورياً، وقد تختلف عن القائمة الرسمية لدى EGX.{missing > 0 ? ` ${missing} سهماً غير موجود في مصدر الأسعار اليوم.` : ''} المؤشرات الأخرى متساوية الأوزان، وللمعلومات فقط.</Caption>
   </>;
 }
 function SectorDetail({ code, back }: { code: string; back: () => void }) {
@@ -364,7 +362,7 @@ function Screener({ watch }: { watch: string[] }) {
       <label className="k-field"><span className="k-label">الترتيب</span><select className="ep-select" value={sort} onChange={e => setSort(e.target.value)}>{Object.entries(SCR_SORTS).map(([k, v]) => <option key={k} value={k}>{v.l}</option>)}</select></label>
       <label className="k-field"><span className="k-label">السيولة</span><select className="ep-select" value={liq} onChange={e => { setLiq(e.target.value); setMore(false); }}><option value="on">أكبر من 2 مليون جنيه</option><option value="off">بدون حد</option></select></label>
     </div>
-    <Caption>القطاعات بمسميات موحدة من OpenStockEG. «غير مصنف» يعني أن القطاع غير متاح أو غير محدد، وليس وصفاً لنشاط الشركة.</Caption>
+    <Caption>القطاعات بمسميات البورصة المصرية الرسمية. «غير مصنف» يعني أن القطاع غير متاح أو غير محدد، وليس وصفاً لنشاط الشركة.</Caption>
     <RangeFields bounds={bounds} setBounds={b => { setBounds(b); setMore(false); }} />
     <details className="ep-fold"><summary>فلاتري المحفوظة ({presets.length})</summary><Caption>تُحفظ الشروط والترتيب على هذا المتصفح فقط، بدون حساب أو مزامنة.</Caption><div className="ep-preset-save"><label className="k-field"><span className="k-label">اسم الفلتر</span><input type="text" maxLength={40} value={presetName} onChange={e => setPresetName(e.target.value)} /></label><button type="button" className="ep-btn" disabled={!presetSaved.ready} onClick={savePreset}>حفظ الحالي</button></div>{presetNote && <p role="status" className="k-caption">{presetNote}</p>}{presetSaved.message && <Caption>{presetSaved.message}</Caption>}{presets.map((p, i) => <div className="ep-preset-row" key={p.name}><button type="button" className="ep-btn" onClick={() => loadPreset(p.config)}>{p.name}</button><button type="button" className="ep-sh-reset" onClick={() => { setPresets(presets.filter((_, j) => i !== j)); setPresetNote('حُذف الفلتر.'); }}>حذف</button></div>)}</details>
     <div className="ep-scr-bar"><strong>{res.length} سهم</strong>{active > 0 && <button type="button" className="ep-more ep-reset" onClick={reset}>مسح الفلاتر ({active})</button>}</div>
@@ -534,10 +532,9 @@ function Detail({ s, back }: { s: Stock; back: () => void }) {
   const news = NEWS.filter(n => n.t === s.t).slice(0, 6);
   const pos = s.h52 && s.l52 && s.h52 > s.l52 ? Math.round(((s.c - s.l52) / (s.h52 - s.l52)) * 100) : null;
   return <>
-    <button type="button" className="ep-back" onClick={back}>رجوع</button>
     <div className="ep-dh">
-      <div className="ep-dh-l"><h2 className="ep-dt">{nameOf(s)}</h2>
-        <div className="ep-meta"><bdi className="ep-code">{s.t}</bdi><span>{secOf(s)}</span><span dir="ltr">{s.n}</span><Verdict s={s} full />{isSharia(s.t) && <span className="ep-sh">ضمن قائمتك</span>}</div></div>
+      <div className="ep-dh-l"><div className="ep-dh-name"><button type="button" className="ep-back" onClick={back}>رجوع</button><h2 className="ep-dt">{nameOf(s)}</h2></div>
+        <div className="ep-meta"><bdi className="ep-code">{s.t}</bdi><span>{secOf(s)}</span><span dir="ltr">{s.n}</span><VerdictChips s={s} />{isSharia(s.t) && <span className="ep-sh">ضمن قائمتك</span>}</div></div>
       <div className="ep-dh-r"><div className="ep-dh-px"><bdi className="ep-price big">{price(s.c)} <small>جنيه</small></bdi><bdi className={'ep-chg ' + dir(s.ch)}>{pct(s.ch)}</bdi></div><Star t={s.t} /></div>
     </div>
     <div className="ep-detail-tabs" role="tablist" aria-label="تفاصيل السهم">{[{ k: 'overview', l: 'نظرة عامة' }, { k: 'financial', l: 'مالي' }, { k: 'technical', l: 'فني' }, { k: 'news', l: 'أخبار' }, { k: 'sources', l: 'المصادر' }].map(t => <button type="button" key={t.k} id={'dt-' + t.k} role="tab" aria-selected={panel === t.k} aria-controls="stock-panel" tabIndex={panel === t.k ? 0 : -1} className={panel === t.k ? 'on' : ''} onClick={() => setPanel(t.k)} onKeyDown={e => { const ks = ['overview','financial','technical','news','sources']; if (['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) { e.preventDefault(); const k = e.key === 'Home' ? ks[0] : e.key === 'End' ? ks[4] : ks[(ks.indexOf(panel) + (e.key === 'ArrowLeft' ? 1 : 4)) % 5]; setPanel(k); setTimeout(() => document.getElementById('dt-' + k)?.focus(), 0); } }}>{t.l}</button>)}</div>
@@ -572,7 +569,7 @@ function Detail({ s, back }: { s: Stock; back: () => void }) {
     <details className="ep-fold"><summary>حاسبة حجم الصفقة</summary>    <Group label="إدارة المخاطرة" heading="حاسبة الصفقة لهذا السهم"><Caption>القيم الأولية: الدخول عند الإغلاق، وقف الخسارة عند الدعم 1، الهدف عند المقاومة 1. عدّلها كما تريد.</Caption><Calc entry0={s.c} stop0={p.S1 < s.c ? p.S1 : undefined} target0={p.R1} /></Group></details>
     <Definitions /><Caption>مؤشرات الجلسة من TradingView، والتاريخ من Yahoo Finance. آخر جلسة {META.session}، وقد يتأخر التاريخ عن السعر الحالي. لا توصيات شراء أو بيع.</Caption></>}
     {panel === 'news' && <><Caption>أخبار متاحة حتى جلب الموقع {META.asof}؛ ليست تغطية كاملة.</Caption>{news.length ? <div className="ep-list">{news.map(n => <NewsItem key={n.u} n={n} />)}</div> : <Callout title="لا أخبار متاحة" tone="note">لا توجد أخبار لهذا السهم ضمن الأخبار التي جُلبت، وهذا لا يعني عدم وجود إفصاحات.</Callout>}</>}
-    {panel === 'sources' && <><Group heading="مصادر البيانات وحدودها"><Caption>آخر جلسة {META.session} · آخر جلب {META.asof}. وقت الجلب لا يثبت حداثة كل مصدر. البيانات ليست لحظية ولا توجد ضمانات لاكتمالها.</Caption><ul className="ep-source-list"><li><TextLink href="https://www.tradingview.com/">TradingView</TextLink>: الأسعار والمؤشرات واللقطات المالية. تاريخ القوائم المالية التفصيلي غير متاح لدينا لكل رقم.</li><li><TextLink href="https://finance.yahoo.com/">Yahoo Finance</TextLink>: الرسم التاريخي، وقد يتأخر جلسة ولا يغطي كل الأسهم.</li><li><TextLink href="https://openstockeg.com/sectors">OpenStockEG</TextLink>: القطاعات ومكونات المؤشرات. مسميات القطاعات موحدة، وغير المتاح يظهر «غير مصنف» بدلاً من تخمينه من وصف النشاط.</li><li><TextLink href="https://musaffa.com/stock-screener/eg/">مصفى</TextLink> و<TextLink href="https://kasheif.com/">كاشف</TextLink>: تصنيفات طرف ثالث، وليست فتوى من الموقع. غير مدرج لا يعني غير متوافق.</li><li><TextLink href="https://beta.egx.com.eg/ar/media-center?tab=disclosure">البورصة المصرية</TextLink>: الإفصاحات الرسمية بنصها وبرابط صفحة كل إفصاح، وحركة المستثمرين من صفحة المستثمرين الرسمية.</li><li>الأسواق العالمية: داو جونز وS&amp;P 500 أسعار عقود فروقات (CFD) من FOREX.com عبر TradingView، والذهب والدولار من أسواق العملات. الأرقام استرشادية وقد تتأخر ولا تُعد أسعاراً لحظية.</li></ul><Verdict s={s} full /><Caption>قد تختلف البيانات عن وسيطك. راجع تقارير الشركة والمصدر الأصلي قبل أي قرار.</Caption></Group></>}
+    {panel === 'sources' && <><Group heading="مصادر البيانات وحدودها"><Caption>آخر جلسة {META.session} · آخر جلب {META.asof}. وقت الجلب لا يثبت حداثة كل مصدر. البيانات ليست لحظية ولا توجد ضمانات لاكتمالها.</Caption><ul className="ep-source-list"><li><TextLink href="https://www.tradingview.com/">TradingView</TextLink>: الأسعار والمؤشرات واللقطات المالية. تاريخ القوائم المالية التفصيلي غير متاح لدينا لكل رقم.</li><li><TextLink href="https://finance.yahoo.com/">Yahoo Finance</TextLink>: الرسم التاريخي، وقد يتأخر جلسة ولا يغطي كل الأسهم.</li><li><TextLink href="https://beta.egx.com.eg/ar/market/market-watch">البورصة المصرية</TextLink>: أسماء الشركات وتصنيف القطاعات من جدول مراقبة السوق الرسمي بدلاً من تخمينه من وصف النشاط.</li><li><TextLink href="https://musaffa.com/stock-screener/eg/">مصفى</TextLink> و<TextLink href="https://kasheif.com/">كاشف</TextLink>: تصنيفات طرف ثالث، وليست فتوى من الموقع. غير مدرج لا يعني غير متوافق.</li><li><TextLink href="https://beta.egx.com.eg/ar/media-center?tab=disclosure">البورصة المصرية</TextLink>: الإفصاحات الرسمية بنصها وبرابط صفحة كل إفصاح، وحركة المستثمرين من صفحة المستثمرين الرسمية.</li><li>الأسواق العالمية: مؤشر ستاندرد آند بورز 500 وداو جونز الصناعي، والذهب والدولار، من TradingView. الأرقام استرشادية وقد تتأخر ولا تُعد أسعاراً لحظية.</li></ul><Verdict s={s} full /><Caption>قد تختلف البيانات عن وسيطك. راجع تقارير الشركة والمصدر الأصلي قبل أي قرار.</Caption></Group></>}
     </div>
   </>;
 }
@@ -581,7 +578,7 @@ function Paragraph2({ s, pos }: { s: Stock; pos: number | null }) {
   return <p className="ep-para">{nameOf(s)} (<bdi>{s.t}</bdi>) سهم في قطاع {sec}، آخر سعر <bdi>{price(s.c)}</bdi> جنيه ({pct(s.ch)} اليوم).{s.p1m !== undefined ? ` خلال شهر ${s.p1m >= 0 ? 'ارتفع' : 'انخفض'} ${Math.abs(s.p1m).toFixed(1)}% مقابل ${pct(META.indices[0].perf1M)} لمؤشر EGX30.` : ''}{pos !== null ? ` يتداول عند ${pos}% من نطاق 52 أسبوع (${num(s.l52)} إلى ${num(s.h52)}).` : ''}{s.rsi ? ` مؤشر RSI ${num(s.rsi, 1)}.` : ''} وصف آلي من بيانات السوق، وليس توصية.</p>;
 }
 
-const TABS = [{ v: 'market', l: 'السوق' }, { v: 'watch', l: 'أسهمي' }, { v: 'sharia', l: 'أسهم الشريعة' }, { v: 'sectors', l: 'القطاعات' }, { v: 'news', l: 'الأخبار' }, { v: 'screener', l: 'الفاحص' }];
+const TABS = [{ v: 'market', l: 'السوق' }, { v: 'watch', l: 'أسهمي' }, { v: 'sharia', l: 'الشريعة' }, { v: 'sectors', l: 'القطاعات' }, { v: 'news', l: 'الأخبار' }, { v: 'screener', l: 'الفاحص' }];
 
 function Tape({ watch }: { watch: string[] }) {
   const { open } = useContext(Ctx);
@@ -593,9 +590,14 @@ function Tape({ watch }: { watch: string[] }) {
 }
 
 function GlobalTape() {
-  const root=useRef<HTMLDivElement>(null);
-  useEffect(()=>{const el=root.current;if(!el)return;const script=document.createElement('script');script.src='https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js';script.async=true;script.textContent=JSON.stringify({symbols:[{proName:'FOREXCOM:SPXUSD',description:'S&P 500 CFD'},{proName:'FOREXCOM:DJI',description:'داو جونز CFD'},{proName:'OANDA:XAUUSD',description:'الذهب العالمي · أونصة بالدولار'},{proName:'FX_IDC:USDEGP',description:'دولار / جنيه · سوق العملات'}],showSymbolLogo:false,colorTheme:'light',isTransparent:true,displayMode:'regular',locale:'ar_AE'});el.appendChild(script);return()=>{el.innerHTML=''}},[]);
-  return <section className="ep-global-tape" aria-label="الأسواق العالمية عبر TradingView"><div className="tradingview-widget-container" ref={root}><div className="tradingview-widget-container__widget" /></div></section>;
+  const rows = ((META as any).global || []) as { name: string; ar: string; close: number; chg: number }[];
+  if (!rows.length) return null;
+  const loop = [...rows, ...rows];
+  return <section className="ep-global-tape" aria-label="الأسواق العالمية">
+    <div className="ep-tape" dir="ltr"><div className="ep-tape-track" style={{ animationDuration: Math.max(28, rows.length * 8) + 's' }}>
+      {loop.map((g, i) => <span key={i} className="ep-tape-i"><bdi className="ep-tape-t">{g.ar || g.name}</bdi><bdi>{g.close == null ? '—' : g.close.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</bdi><bdi className={'ep-chg ' + dir(g.chg)}>{g.chg == null ? '■' : (g.chg > 0 ? '▲ ' : g.chg < 0 ? '▼ ' : '■ ') + Math.abs(g.chg).toFixed(2) + '%'}</bdi></span>)}
+    </div></div>
+  </section>;
 }
 
 function Search() {
@@ -703,6 +705,15 @@ function ScreenerHub({ watch }: { watch: string[] }) {
 const SunI = () => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>;
 const MoonI = () => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>;
 
+const AR_MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function arDate(v: string) { const m = /(\d{4})-(\d{2})-(\d{2})/.exec(v || ''); return m ? `${+m[3]} ${AR_MONTHS[+m[2] - 1]}` : (v || ''); }
+function arAsof(v: string) { let m = /(\d{1,2}):(\d{2})\s+(\d{2})-(\d{2})-(\d{4})/.exec(v || ''); if (m) return `${+m[4]} ${AR_MONTHS[+m[3] - 1]}، ${m[1].padStart(2, '0')}:${m[2]}`; m = /(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})/.exec(v || ''); return m ? `${+m[3]} ${AR_MONTHS[+m[2] - 1]}، ${m[4].padStart(2, '0')}:${m[5]}` : (v || ''); }
+function VerdictChips({ s }: { s: Stock }) {
+  const v = verdict(s);
+  const parts = (v.d || '').split(' · ').map(x => x.replace(/[()]/g, '').trim()).filter(Boolean);
+  if (!parts.length) return <span className={'ep-vd ' + v.k}>{v.l}</span>;
+  return <>{parts.map((x, i) => <span key={i} className={'ep-vd ' + v.k}>{x}</span>)}</>;
+}
 function Clock() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const id = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(id); }, []);
@@ -751,7 +762,7 @@ export function App() {
   return <Ctx.Provider value={ctx}><FileCard lang="ar" dir="rtl">
     <Hero>
     <div className="ep-top">
-      <div><button type="button" className="ep-brand ep-home" onClick={() => { goTab('market'); try { history.replaceState(null, '', window.location.pathname); window.scrollTo?.(0, 0); } catch (e) {} }} aria-label="الصفحة الرئيسية">مؤشر الأسهم</button><div className="ep-asof">آخر جلسة {META.session} · حُدّث {META.asof}</div></div>
+      <div><button type="button" className="ep-brand ep-home" onClick={() => { goTab('market'); try { history.replaceState(null, '', window.location.pathname); window.scrollTo?.(0, 0); } catch (e) {} }} aria-label="الصفحة الرئيسية">مؤشر الأسهم</button><div className="ep-asof">آخر جلسة {arDate(META.session)} · آخر تحديث: {arAsof(META.asof)}</div></div>
       <button type="button" className="ep-theme" aria-label={theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'} title={theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'} aria-pressed={theme === 'dark'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <SunI /> : <MoonI />}</button>
     </div>
     <Clock />
@@ -763,6 +774,6 @@ export function App() {
     {s ? <Detail key={s.t} s={s} back={() => setSel(null)} /> : selSec ? (selSec.startsWith('IDX:') ? <IndexDetail name={selSec.slice(4)} back={() => setSelSec(null)} /> : <SectorDetail code={selSec} back={() => setSelSec(null)} />) :
       tab === 'market' ? <Market openSector={setSelSec} /> : tab === 'watch' ? <Watch list={watch} add={addMany} /> : tab === 'sharia' ? <Sharia /> : tab === 'sectors' ? <Sectors openSector={setSelSec} /> : tab === 'news' ? <News watch={watch} /> : <ScreenerHub watch={watch} />}
     {(watchSaved.message || themeSaved.message) && <Caption>{watchSaved.message || themeSaved.message}</Caption>}
-    <Closing>المصادر: أسعار ومؤشرات EGX من TradingView، الأسعار التاريخية من Yahoo Finance، أسماء وتصنيف ومؤشرات القطاعات من openstockeg.com/sectors، وتصنيفات الشريعة من مصفى وكاشف، والإفصاحات والأخبار وحركة المستثمرين من موقع البورصة المصرية الرسمي. بيانات مجانية قد تتأخر أو تختلف عن وسيطك. للمعلومات فقط وليست توصية بشراء أو بيع.</Closing>
+    <Closing>المصادر: أسعار ومؤشرات EGX من TradingView، الأسعار التاريخية من Yahoo Finance، أسماء الشركات وتصنيف القطاعات من جدول مراقبة السوق في موقع البورصة المصرية، وتصنيفات الشريعة من مصفى وكاشف، والإفصاحات والأخبار وحركة المستثمرين من موقع البورصة المصرية الرسمي. بيانات مجانية قد تتأخر أو تختلف عن وسيطك. للمعلومات فقط وليست توصية بشراء أو بيع.</Closing>
   </FileCard></Ctx.Provider>;
 }

@@ -1,1 +1,92 @@
-[{"code": "BANK", "ar": "البنوك", "en": "Banks"}, {"code": "BASC", "ar": "الموارد الأساسية", "en": "Basic Resources"}, {"code": "BLDM", "ar": "مواد البناء", "en": "Building Materials"}, {"code": "COCE", "ar": "المقاولات والهندسة الإنشائية", "en": "Contracting & Construction"}, {"code": "EDUS", "ar": "خدمات التعليم", "en": "Education Services"}, {"code": "ENGY", "ar": "الطاقة والخدمات المساندة", "en": "Energy"}, {"code": "FOBT", "ar": "الأغذية والمشروبات والتبغ", "en": "Food, Beverages & Tobacco"}, {"code": "HLTH", "ar": "الرعاية الصحية والأدوية", "en": "Health Care & Pharma"}, {"code": "IGSA", "ar": "السلع والخدمات الصناعية والسيارات", "en": "Industrial Goods & Services"}, {"code": "IMCS", "ar": "تكنولوجيا المعلومات والإعلام والاتصالات", "en": "IT, Media & Communications"}, {"code": "NBFC", "ar": "الخدمات المالية غير المصرفية", "en": "Non-Banking Finance"}, {"code": "PKGD", "ar": "الورق والتغليف", "en": "Paper & Packaging"}, {"code": "REAL", "ar": "العقارات", "en": "Real Estate"}, {"code": "SHTS", "ar": "خدمات الشحن والنقل", "en": "Shipping & Transport"}, {"code": "TEDU", "ar": "المنسوجات والسلع المعمرة", "en": "Textile & Durables"}, {"code": "TRDB", "ar": "التجارة والتوزيع", "en": "Trade & Distributors"}, {"code": "TRVL", "ar": "السفر والترفيه", "en": "Travel & Leisure"}]
+[
+ {
+  "code": "BANK",
+  "ar": "بنوك",
+  "en": "Banks"
+ },
+ {
+  "code": "BASC",
+  "ar": "موارد أساسية",
+  "en": "Basic Resources"
+ },
+ {
+  "code": "BLDM",
+  "ar": "مواد البناء",
+  "en": "Building Materials"
+ },
+ {
+  "code": "COCE",
+  "ar": "مقاولات و إنشاءات هندسية",
+  "en": "Contracting & Construction"
+ },
+ {
+  "code": "EDUS",
+  "ar": "خدمات تعليمية",
+  "en": "Education Services"
+ },
+ {
+  "code": "ENGY",
+  "ar": "طاقة وخدمات مساندة",
+  "en": "Energy"
+ },
+ {
+  "code": "FOBT",
+  "ar": "أغذية و مشروبات و تبغ",
+  "en": "Food, Beverages & Tobacco"
+ },
+ {
+  "code": "HLTH",
+  "ar": "رعاية صحية و ادوية",
+  "en": "Health Care & Pharma"
+ },
+ {
+  "code": "IGSA",
+  "ar": "خدمات و منتجات صناعية وسيارات",
+  "en": "Industrial Goods & Services"
+ },
+ {
+  "code": "IMCS",
+  "ar": "اتصالات و اعلام و تكنولوجيا المعلومات",
+  "en": "IT, Media & Communications"
+ },
+ {
+  "code": "NBFC",
+  "ar": "خدمات مالية غير مصرفية",
+  "en": "Non-Banking Finance"
+ },
+ {
+  "code": "PKGD",
+  "ar": "ورق ومواد تعبئة و تغليف",
+  "en": "Paper & Packaging"
+ },
+ {
+  "code": "REAL",
+  "ar": "عقارات",
+  "en": "Real Estate"
+ },
+ {
+  "code": "SHTS",
+  "ar": "خدمات النقل والشحن",
+  "en": "Shipping & Transport"
+ },
+ {
+  "code": "TEDU",
+  "ar": "منسوجات و سلع معمرة",
+  "en": "Textile & Durables"
+ },
+ {
+  "code": "TRDB",
+  "ar": "تجارة و موزعون",
+  "en": "Trade & Distributors"
+ },
+ {
+  "code": "TRVL",
+  "ar": "سياحة وترفيه",
+  "en": "Travel & Leisure"
+ },
+ {
+  "code": "UTIL",
+  "ar": "مرافق",
+  "en": "Utilities"
+ }
+]

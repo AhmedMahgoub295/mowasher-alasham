@@ -27,6 +27,13 @@ with ThreadPoolExecutor(8) as ex: hist=dict(ex.map(job,list(syms)))
 idx=None
 req=urllib.request.Request("https://scanner.tradingview.com/global/scan",json.dumps({"symbols":{"tickers":["EGX:EGX30","EGX:EGX70EWI","EGX:EGX100EWI"]},"columns":["name","description","close","change","Perf.W","Perf.1M","Perf.3M","Perf.YTD","high","low"]}).encode(),{"Content-Type":"application/json"})
 indices=[dict(zip(["name","description","close","change","perfW","perf1M","perf3M","perfYTD","high","low"],x['d'])) for x in json.load(urllib.request.urlopen(req,timeout=30))['data']]
+greq=urllib.request.Request("https://scanner.tradingview.com/global/scan",json.dumps({"symbols":{"tickers":["SP:SPX","DJ:DJI","OANDA:XAUUSD","FX_IDC:USDEGP"]},"columns":["name","description","close","change"]}).encode(),{"Content-Type":"application/json"})
+GNAME={"SP:SPX":"ستاندرد آند بورز 500","DJ:DJI":"داو جونز الصناعي","OANDA:XAUUSD":"الذهب · أونصة بالدولار","FX_IDC:USDEGP":"دولار / جنيه"}
+try:
+    gdata=json.load(urllib.request.urlopen(greq,timeout=30))['data']
+    globals_=[{"name":x['s'],"ar":GNAME.get(x['s'],x['d'][1]),"close":x['d'][2],"chg":x['d'][3]} for x in gdata]
+except Exception as e:
+    print("global quotes failed",e); globals_=[]
 sess=datetime.date.today().isoformat()
 
 today=datetime.date.today()
@@ -73,6 +80,6 @@ for s in out:
     if s.get('rs30') is not None:
         s['rs_rank']=round(100*sum(1 for x in vals if x<=s['rs30'])/len(vals))
 asof=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=2))).strftime('%Y-%m-%d %H:%M')
-meta={'asof':asof,'count':len(out),'charts':ok,'indices':indices,'idx_ret30':idx_ret30,'session':sess}
+meta={'asof':asof,'count':len(out),'charts':ok,'indices':indices,'idx_ret30':idx_ret30,'session':sess,'global':globals_}
 json.dump({'meta':meta,'stocks':out},open('data.json','w'),ensure_ascii=False)
 print(meta['asof'],len(out),ok,idx_ret30)

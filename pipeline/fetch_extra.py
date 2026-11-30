@@ -5,25 +5,7 @@ def get(u,h=None):
     req=urllib.request.Request(u,headers={**UA,**(h or {})})
     return urllib.request.urlopen(req,timeout=25).read().decode('utf-8','ignore')
 out={}
-# 1) sector index levels (public sector page of openstockeg.com, EGX sector indices)
-try:
-    h=get("https://openstockeg.com/sectors")
-    t=re.sub(r'<script.*?</script>|<style.*?</style>','',h,flags=re.S)
-    t=re.sub(r'<[^>]+>','|',t); t=re.sub(r'(\|\s*)+','|',t); t=re.sub(r'\s+',' ',t)
-    sec=[]
-    for m in re.finditer(r'\|([A-Z]{4})\|([^|]+)\|([^|]+)\|\s*([\d,\.]+)\s*\|\s*([▲▼])\s*([+\-][\d\.]+)%',t):
-        sec.append({'code':m.group(1),'ar':html.unescape(m.group(2)).strip(),'en':html.unescape(m.group(3)).strip(),'close':float(m.group(4).replace(',','')),'chg':float(m.group(6))})
-    out['sector_idx']=sec
-    if len(sec)>=15: json.dump([{k:x[k] for k in ('code','ar','en')} for x in sec],open('sector_names.json','w',encoding='utf-8'),ensure_ascii=False)
-except Exception as e:
-    out['sector_idx']=[]; print('sector idx fail',e)
-# 2) stock -> EGX sector classification (cached locally; refreshed when reachable)
-try:
-    j=json.loads(get("https://openstockeg.com/api/market/stocks-list",{"Accept":"application/json"}))
-    m={s['ticker']:{'en':s['sector'],'ar':s['sector_ar'],'name_ar':s.get('name_ar')} for s in j['stocks']}
-    json.dump(m,open('sector_map.json','w',encoding='utf-8'),ensure_ascii=False)
-except Exception as e:
-    print('sector map fetch fail, using cache',e)
+out['sector_idx']=[]
 out['sector_map']=json.load(open('sector_map.json',encoding='utf-8')) if os.path.exists('sector_map.json') else {}
 # 3) Official EGX disclosures only, last valid cache on failure
 cache=json.load(open('official.json',encoding='utf-8')) if os.path.exists('official.json') else {}
