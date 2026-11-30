@@ -238,3 +238,16 @@ body { background: radial-gradient(1200px 380px at 50% -120px, rgb(59 91 219 / .
 .ep-reset { width: auto; margin: 0; min-height: 36px; font-size: 13px; }
 @media (max-width: 340px) { .ep-scr-sel { grid-template-columns: 1fr; } }
 .ep-home { display: block; cursor: pointer; background: none; border: 0; padding: 0; margin: 0; color: inherit; text-align: start; } .ep-home:focus-visible { outline: 2px solid var(--ep-acc); outline-offset: 3px; border-radius: 6px; }
+
+/* 3D background + distinctive landing */
+.ep-bg3d { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+#root { position: relative; z-index: 1; }
+.ep-clock { background: linear-gradient(135deg, #14214d 0%, #3b2f8f 60%, #5b3fd1 100%); border: 0; box-shadow: 0 8px 24px rgb(59 47 143 / .35); color: #f4f6ff; }
+.ep-clock-t { color: #fff; text-shadow: 0 0 18px rgb(120 160 255 / .55); } .ep-clock-d { color: rgb(226 232 255 / .78); } .ep-clock-s { color: rgb(226 232 255 / .85); }
+.ep-clock-s::before { background: #8d93b8; } .ep-clock-s.on { color: #5ef0b8; } .ep-clock-s.on::before { background: #5ef0b8; box-shadow: 0 0 0 3px rgb(94 240 184 / .25); }
+.ep-brand { background: linear-gradient(90deg, var(--ep-acc), var(--ep-acc2) 60%, #0b8a7c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ep-home { color: transparent; }
+.ep-row-open, .ep-row { border-radius: 14px; }
+.ep-list { background: rgb(255 255 255 / .55); border-radius: 16px; padding: 0 12px; }
+:root[data-ep="dark"] .ep-list { background: rgb(11 18 32 / .6); }
+@media (prefers-reduced-motion: reduce) { .ep-bg3d { opacity: .6; } }
