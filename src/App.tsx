@@ -484,7 +484,7 @@ function Paragraph2({ s, pos }: { s: Stock; pos: number | null }) {
   return <p className="ep-para">{nameOf(s)} (<bdi>{s.t}</bdi>) سهم في قطاع {sec}، آخر سعر <bdi>{price(s.c)}</bdi> جنيه ({pct(s.ch)} اليوم).{s.p1m !== undefined ? ` خلال شهر ${s.p1m >= 0 ? 'ارتفع' : 'انخفض'} ${Math.abs(s.p1m).toFixed(1)}% مقابل ${pct(META.indices[0].perf1M)} لمؤشر EGX30.` : ''}{pos !== null ? ` يتداول عند ${pos}% من نطاق 52 أسبوع (${num(s.l52)} إلى ${num(s.h52)}).` : ''}{s.rsi ? ` مؤشر RSI ${num(s.rsi, 1)}.` : ''} وصف آلي من بيانات السوق، وليس توصية.</p>;
 }
 
-const TABS = [{ v: 'market', l: 'السوق' }, { v: 'watch', l: 'قائمة المتابعة' }, { v: 'sharia', l: 'قائمة الشريعة' }, { v: 'sectors', l: 'القطاعات' }, { v: 'fin', l: 'التحليل المالي' }, { v: 'news', l: 'الأخبار' }, { v: 'screener', l: 'الفاحص' }, { v: 'tools', l: 'أدوات' }];
+const TABS = [{ v: 'market', l: 'السوق' }, { v: 'watch', l: 'قائمة المتابعة' }, { v: 'sharia', l: 'قائمة الشريعة' }, { v: 'sectors', l: 'القطاعات' }, { v: 'fin', l: 'التحليل المالي' }, { v: 'news', l: 'الأخبار' }, { v: 'screener', l: 'الفاحص' }, { v: 'tools', l: 'الأدوات' }];
 
 function Tape({ watch }: { watch: string[] }) {
   const { open } = useContext(Ctx);
