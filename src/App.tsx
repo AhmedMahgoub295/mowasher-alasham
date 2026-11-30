@@ -240,7 +240,7 @@ function Sectors({ openSector }: { openSector: (c: string) => void }) {
       <div className="ep-sec-bar"><span className={dir(x.chg)} style={{ width: Math.max(4, (Math.abs(x.chg) / maxAbs) * 100) + '%' }} /></div>
     </div>)}</div><Caption>تفاصيل كل قطاع وأسهمه في تبويب القطاعات.</Caption></details>
     <div className="ep-list">{rows.map(x => <button type="button" key={x.code} className="ep-row ep-row-open ep-sec-card" onClick={() => openSector(x.code)}>
-      <span className="ep-row-main"><span className="ep-name">{x.ar}</span><span className="ep-meta"><bdi className="ep-code">{x.code}</bdi><span dir="ltr">{x.en}</span></span>
+      <span className="ep-row-main"><span className="ep-name">{x.ar}</span><span className="ep-meta"><bdi className="ep-code">{x.code}</bdi></span>
         <span className="ep-sub">{x.n} سهم · {x.up} صاعد / {x.down} هابط · سيولة {big(x.val)} جنيه</span></span>
       <span className="ep-row-num"><bdi className={'ep-chg ' + dir(x.chg)}>{x.chg !== undefined ? pct(x.chg) : '—'}</bdi></span>
     </button>)}</div>
