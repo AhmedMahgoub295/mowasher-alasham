@@ -577,6 +577,12 @@ function Tape({ watch }: { watch: string[] }) {
   </div></div>;
 }
 
+function GlobalTape() {
+  const root=useRef<HTMLDivElement>(null);
+  useEffect(()=>{const el=root.current;if(!el)return;const script=document.createElement('script');script.src='https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js';script.async=true;script.textContent=JSON.stringify({symbols:[{proName:'FOREXCOM:SPXUSD',description:'S&P 500 CFD'},{proName:'FOREXCOM:DJI',description:'داو جونز CFD'},{proName:'OANDA:XAUUSD',description:'الذهب العالمي · أونصة بالدولار'},{proName:'FX_IDC:USDEGP',description:'دولار / جنيه · سوق العملات'}],showSymbolLogo:true,colorTheme:'light',isTransparent:true,displayMode:'regular',locale:'ar_AE'});el.appendChild(script);return()=>{el.innerHTML=''}},[]);
+  return <section className="ep-global-tape" aria-label="الأسواق العالمية عبر TradingView"><div className="tradingview-widget-container" ref={root}><div className="tradingview-widget-container__widget" /></div><p className="ep-global-note">الأسواق العالمية والعملات عبر TradingView · داو جونز وS&P 500 أسعار عقود فروقات CFD من FOREX.com وليست المؤشرات النقدية. قد تتأخر البيانات. الذهب بالدولار للأونصة، وليس سعر عيار 21 المحلي. الدولار سعر سوق العملات وليس متوسط البنك المركزي. <a href="https://www.tradingview.com/markets/" target="_blank" rel="noopener noreferrer">TradingView</a></p></section>;
+}
+
 function Search() {
   const { open } = useContext(Ctx); const [q, setQ] = useState('');
   const res = useMemo(() => {
@@ -736,6 +742,7 @@ export function App() {
     <Clock />
     </Hero>
     <Tape watch={watch} />
+    <GlobalTape />
     <Search />
     <nav className="ep-tabs" aria-label="الأقسام">{TABS.map(t => <button key={t.v} type="button" className={tab === t.v && !s && !selSec ? 'on' : ''} aria-pressed={tab === t.v && !s && !selSec} onClick={() => goTab(t.v)}>{t.l}{t.v === 'watch' && watch.length ? ` (${watch.length})` : ''}</button>)}</nav>
     {s ? <Detail key={s.t} s={s} back={() => setSel(null)} /> : selSec ? (selSec.startsWith('IDX:') ? <IndexDetail name={selSec.slice(4)} back={() => setSelSec(null)} /> : <SectorDetail code={selSec} back={() => setSelSec(null)} />) :
