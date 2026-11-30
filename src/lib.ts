@@ -82,3 +82,6 @@ export function verdict(s: Stock): { k: 'ok' | 'no' | 'mix' | 'na'; l: string; d
 }
 export const DATA_MEMBERS: Record<string, { t: string; w?: number }[]> = Object.fromEntries(Object.entries(DATA.members || {}).filter(([, v]) => Array.isArray(v))) as any;
 export const MEM_DATE: Record<string, string> = Object.fromEntries(['EGX30', 'EGX70EWI', 'EGX100EWI'].map(k => [k, (DATA.members || {})[k + '_date']]));
+export const PX_SORTS = [{ value: 'ch', label: 'التغير % (الأعلى)' }, { value: 'chu', label: 'التغير % (الأقل)' }, { value: 'px', label: 'السعر (الأعلى)' }, { value: 'pxu', label: 'السعر (الأقل)' }];
+export const isPx = (k: string) => k === 'ch' || k === 'chu' || k === 'px' || k === 'pxu';
+export const cmpPx = (k: string, a: Stock, b: Stock) => (k === 'ch' ? (b.ch ?? -999) - (a.ch ?? -999) : k === 'chu' ? (a.ch ?? 999) - (b.ch ?? 999) : k === 'px' ? (b.c ?? -1) - (a.c ?? -1) : (a.c ?? 1e12) - (b.c ?? 1e12));

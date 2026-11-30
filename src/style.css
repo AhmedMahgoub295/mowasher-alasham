@@ -237,3 +237,4 @@ body { background: radial-gradient(1200px 380px at 50% -120px, rgb(59 91 219 / .
 .ep-scr-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .ep-reset { width: auto; margin: 0; min-height: 36px; font-size: 13px; }
 @media (max-width: 340px) { .ep-scr-sel { grid-template-columns: 1fr; } }
+.ep-home { display: block; cursor: pointer; background: none; border: 0; padding: 0; margin: 0; color: inherit; text-align: start; } .ep-home:focus-visible { outline: 2px solid var(--ep-acc); outline-offset: 3px; border-radius: 6px; }

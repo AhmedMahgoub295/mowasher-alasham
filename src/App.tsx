@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Callout, Caption, Closing, Facts, FileCard, Group, ChoiceRow, TextField, TextLink, useLocalState } from './kit';
-import { DATA_MEMBERS, MEM_DATE, BY, META, NEWS, SECTORS, SHARIA, STOCKS, big, dir, isSharia, momentum, momentumLabel, nameOf, norm, num, pct, pivots, price, sectorAr, sectorInfo, secOf, verdict, sma, tags } from './lib';
+import { PX_SORTS, isPx, cmpPx, DATA_MEMBERS, MEM_DATE, BY, META, NEWS, SECTORS, SHARIA, STOCKS, big, dir, isSharia, momentum, momentumLabel, nameOf, norm, num, pct, pivots, price, sectorAr, sectorInfo, secOf, verdict, sma, tags } from './lib';
 
 type Stock = any;
 const Ctx = createContext<{ open: (t: string) => void; has: (t: string) => boolean; toggle: (t: string) => void }>({ open: () => {}, has: () => false, toggle: () => {} });
@@ -88,7 +88,7 @@ function Watch({ list, add }: { list: string[]; add: (ts: string[]) => void }) {
   const items = list.map(t => BY[t]).filter(Boolean);
   const avg = items.length ? items.reduce((a, s) => a + s.ch, 0) / items.length : 0;
   const [sort, setSort] = useState('add');
-  const rows = sort === 'ch' ? [...items].sort((a, b) => b.ch - a.ch) : sort === 'mo' ? [...items].sort((a, b) => momentum(b) - momentum(a)) : items;
+  const rows = isPx(sort) ? [...items].sort((a, b) => cmpPx(sort, a, b)) : sort === 'mo' ? [...items].sort((a, b) => momentum(b) - momentum(a)) : items;
   if (!items.length) return <>
     <Callout title="قائمة المتابعة فارغة" tone="note">ابحث عن سهم من الشريط في الأعلى واضغط النجمة، أو اضغط النجمة بجانب أي سهم في الموقع. القائمة تُحفظ على هذا المتصفح فقط.</Callout>
     <div className="ep-actions">
@@ -97,7 +97,7 @@ function Watch({ list, add }: { list: string[]; add: (ts: string[]) => void }) {
     </div></>;
   return <>
     <div className="ep-grid3"><Stat label="أسهم المتابعة" value={String(items.length)} /><Stat label="متوسط التغير" value={pct(avg)} d={dir(avg)} /><Stat label="صاعد / هابط" value={items.filter(s => s.ch > 0).length + ' / ' + items.filter(s => s.ch < 0).length} /></div>
-    <ChoiceRow label="الترتيب" value={sort} onChange={setSort} options={[{ value: 'add', label: 'ترتيب الإضافة' }, { value: 'ch', label: 'التغير' }, { value: 'mo', label: 'الزخم' }]} />
+    <ChoiceRow label="الترتيب" value={sort} onChange={setSort} options={[{ value: 'add', label: 'ترتيب الإضافة' }, ...PX_SORTS, { value: 'mo', label: 'الزخم' }]} />
     <div className="ep-list">{rows.map(s => { const m = momentum(s); return <StockRow key={s.t} s={s} extra={<span className="ep-sub">زخم {m}/100 ({momentumLabel(m)}) · RSI <bdi>{num(s.rsi, 0)}</bdi></span>} />; })}</div>
     <Caption>اضغط النجمة بجانب السهم لإزالته. القائمة محفوظة على هذا المتصفح فقط ولا تُرسل لأحد.</Caption>
   </>;
@@ -136,7 +136,7 @@ function Sharia() {
   const found = rows.filter(r => r.s).map(r => r.s);
   const missing = rows.filter(r => !r.s);
   const byT: Record<string, any> = Object.fromEntries(SHARIA.map(x => [x.t, x]));
-  const sorted = [...found].sort((a, b) => sort === 'ch' ? b.ch - a.ch : sort === 'mo' ? momentum(b) - momentum(a) : sort === 'val' ? (b.val || 0) - (a.val || 0) : (b.rk || 0) - (a.rk || 0));
+  const sorted = [...found].sort((a, b) => isPx(sort) ? cmpPx(sort, a, b) : sort === 'mo' ? momentum(b) - momentum(a) : sort === 'val' ? (b.val || 0) - (a.val || 0) : (b.rk || 0) - (a.rk || 0));
   const allFound = all.filter(r => r.s).map(r => r.s);
   const up = allFound.filter(s => s.ch > 0).length, down = allFound.filter(s => s.ch < 0).length;
   const avg = allFound.reduce((a, s) => a + s.ch, 0) / (allFound.length || 1);
@@ -145,7 +145,7 @@ function Sharia() {
     <div className="ep-grid3"><Stat label="أسهم قائمتك" value={String(SHARIA.length)} sub={allFound.length + ' بياناتها متاحة'} /><Stat label="متوسط التغير" value={pct(avg)} d={dir(avg)} /><Stat label="صاعد / هابط" value={up + ' / ' + down} /></div>
     <Callout title="عن التصنيفات" tone="note">القائمة قائمتك أنت (45 سهماً). التصنيفات المعروضة منقولة كما هي من موقعي <TextLink href="https://musaffa.com/stock-screener/eg/">مصفى</TextLink> و<TextLink href="https://kasheif.com/">كاشف</TextLink> وهما يختلفان في المنهجية، وليست حكماً شرعياً من هذا الموقع. «غير مدرج في كاشف» تعني أن السهم غير موجود في قائمة كاشف المتوافقة، وليست حكماً بعدم التوافق. راجع المصدر وجهة الفتوى قبل أي قرار.</Callout>
     <ChoiceRow label="التصنيف" value={flt} onChange={setFlt} options={SH_FILTERS.map(o => ({ value: o.value, label: o.value === 'all' ? o.label : `${o.label} (${cnt(o.value)})` }))} />
-    <ChoiceRow label="ترتيب القائمة" value={sort} onChange={setSort} options={[{ value: 'ch', label: 'التغير' }, { value: 'mo', label: 'الزخم' }, { value: 'val', label: 'السيولة' }, { value: 'rk', label: 'القوة النسبية' }]} />
+    <ChoiceRow label="ترتيب القائمة" value={sort} onChange={setSort} options={[...PX_SORTS, { value: 'mo', label: 'الزخم' }, { value: 'val', label: 'السيولة' }, { value: 'rk', label: 'القوة النسبية' }]} />
     <Caption>{sorted.length} سهم بحسب التصنيف المختار.</Caption>
     {sorted.length === 0 && <Callout title="لا أسهم" tone="note">لا يوجد سهم في قائمتك بهذا التصنيف.</Callout>}
     <div className="ep-list">{sorted.map(s => {
@@ -183,10 +183,10 @@ function IndexDetail({ name, back }: { name: string; back: () => void }) {
   const [sort, setSort] = useState(hasW ? 'w' : 'ch');
   const rows = mem.map(m => ({ s: BY[m.t], t: m.t, w: m.w })).filter(r => r.s);
   const missing = mem.length - rows.length;
-  rows.sort((a, b) => sort === 'w' ? (b.w || 0) - (a.w || 0) : sort === 'val' ? (b.s.val || 0) - (a.s.val || 0) : sort === 'name' ? nameOf(a.s).localeCompare(nameOf(b.s), 'ar') : b.s.ch - a.s.ch);
+  rows.sort((a, b) => sort === 'w' ? (b.w || 0) - (a.w || 0) : sort === 'val' ? (b.s.val || 0) - (a.s.val || 0) : sort === 'name' ? nameOf(a.s).localeCompare(nameOf(b.s), 'ar') : cmpPx(sort, a.s, b.s));
   const avg = rows.length ? rows.reduce((a, r) => a + (r.s.ch || 0), 0) / rows.length : 0;
   const up = rows.filter(r => r.s.ch > 0).length;
-  const opts = [...(hasW ? [{ value: 'w', label: 'الوزن' }] : []), { value: 'ch', label: 'التغير' }, { value: 'val', label: 'السيولة' }, { value: 'name', label: 'الاسم' }];
+  const opts = [...(hasW ? [{ value: 'w', label: 'الوزن' }] : []), ...PX_SORTS, { value: 'val', label: 'السيولة' }, { value: 'name', label: 'الاسم' }];
   return <>
     <button type="button" className="ep-back" onClick={back}>رجوع</button>
     <h2 className="ep-dt">{IDX_AR[name] || name}</h2>
@@ -197,13 +197,14 @@ function IndexDetail({ name, back }: { name: string; back: () => void }) {
   </>;
 }
 function SectorDetail({ code, back }: { code: string; back: () => void }) {
-  const x = sectorInfo(code)!; const m = membersOf(code).sort((a, b) => b.ch - a.ch);
+  const x = sectorInfo(code)!; const [sort, setSort] = useState('ch'); const m = membersOf(code).sort((a, b) => sort === 'val' ? (b.val || 0) - (a.val || 0) : sort === 'name' ? nameOf(a).localeCompare(nameOf(b), 'ar') : cmpPx(sort, a, b));
   const avg = m.length ? m.reduce((a, s) => a + s.ch, 0) / m.length : 0;
   return <>
     <button type="button" className="ep-back" onClick={back}>رجوع</button>
     <h2 className="ep-dt">{x.ar}</h2>
     <div className="ep-meta"><bdi className="ep-code">{x.code}</bdi><span dir="ltr">{x.en}</span></div>
     <div className="ep-grid3" style={{ marginTop: 12 }}><Stat label="المؤشر" value={x.close !== undefined ? num(x.close) : '—'} sub={x.chg !== undefined ? pct(x.chg) : undefined} d={dir(x.chg)} /><Stat label="الأسهم" value={String(m.length)} /><Stat label="متوسط تغير الأسهم" value={pct(avg)} d={dir(avg)} /></div>
+    <ChoiceRow label="الترتيب" value={sort} onChange={setSort} options={[...PX_SORTS, { value: 'val', label: 'السيولة' }, { value: 'name', label: 'الاسم' }]} />
     <Group label={`${m.length} سهم`} heading="أسهم القطاع"><div className="ep-list">{m.map(s => <StockRow key={s.t} s={s} extra={<span className="ep-sub">سيولة {big(s.val)} جنيه · RSI <bdi>{num(s.rsi, 0)}</bdi></span>} />)}</div></Group>
   </>;
 }
@@ -248,7 +249,7 @@ const FILTERS: { value: string; label: string; test: (s: Stock, has: (k: string)
   { value: 'gain', label: 'مرتفع اليوم', test: s => s.ch > 0 },
 ];
 const SCR_SORTS: Record<string, { l: string; f: (s: Stock) => number }> = {
-  mo: { l: 'الزخم', f: s => momentum(s) }, ch: { l: 'التغير اليوم', f: s => s.ch ?? -999 }, val: { l: 'السيولة', f: s => s.val || 0 },
+  mo: { l: 'الزخم', f: s => momentum(s) }, ch: { l: 'التغير % (الأعلى)', f: s => s.ch ?? -999 }, chu: { l: 'التغير % (الأقل)', f: s => -(s.ch ?? 999) }, px: { l: 'السعر (الأعلى)', f: s => s.c ?? -1 }, pxu: { l: 'السعر (الأقل)', f: s => -(s.c ?? 1e12) }, val: { l: 'السيولة', f: s => s.val || 0 },
   rsi: { l: 'RSI الأقل', f: s => -(s.rsi ?? 999) }, hi: { l: 'القرب من أعلى سنة', f: s => (s.h52 && s.l52 && s.h52 > s.l52 ? (s.c - s.l52) / (s.h52 - s.l52) : -1) },
 };
 function Screener({ watch }: { watch: string[] }) {
@@ -511,6 +512,10 @@ function Search() {
 
 
 const FIN_SORTS: Record<string, { l: string; f: (s: any) => number | undefined; asc?: boolean }> = {
+  ch: { l: 'التغير % (الأعلى)', f: s => s.ch },
+  chu: { l: 'التغير % (الأقل)', f: s => s.ch, asc: true },
+  px: { l: 'السعر (الأعلى)', f: s => s.c },
+  pxu: { l: 'السعر (الأقل)', f: s => s.c, asc: true },
   mc: { l: 'القيمة السوقية', f: s => s.mc },
   pe: { l: 'مكرر الربحية (الأقل أولاً)', f: s => (s.pe > 0 ? s.pe : undefined), asc: true },
   dy: { l: 'عائد التوزيعات', f: s => s.f?.dy },
@@ -615,7 +620,7 @@ export function App() {
   const s = sel ? BY[sel] : null;
   return <Ctx.Provider value={ctx}><FileCard lang="ar" dir="rtl">
     <div className="ep-top">
-      <div><div className="ep-brand">مؤشر الأسهم</div><div className="ep-asof">آخر جلسة {META.session} · حُدّث {META.asof}</div></div>
+      <div><button type="button" className="ep-brand ep-home" onClick={() => { goTab('market'); try { history.replaceState(null, '', window.location.pathname); window.scrollTo?.(0, 0); } catch (e) {} }} aria-label="الصفحة الرئيسية">مؤشر الأسهم</button><div className="ep-asof">آخر جلسة {META.session} · حُدّث {META.asof}</div></div>
       <button type="button" className="ep-theme" aria-label={theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'} title={theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'} aria-pressed={theme === 'dark'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <SunI /> : <MoonI />}</button>
     </div>
     <Clock />
