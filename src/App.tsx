@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Callout, Caption, Closing, Facts, FileCard, Group, ChoiceRow, TextField, TextLink, useLocalState } from './kit';
-import { BY, META, NEWS, SECTORS, SHARIA, STOCKS, big, dir, isSharia, momentum, momentumLabel, nameOf, norm, num, pct, pivots, price, sectorAr, sectorInfo, secOf, verdict, sma, tags } from './lib';
+import { DATA_MEMBERS, MEM_DATE, BY, META, NEWS, SECTORS, SHARIA, STOCKS, big, dir, isSharia, momentum, momentumLabel, nameOf, norm, num, pct, pivots, price, sectorAr, sectorInfo, secOf, verdict, sma, tags } from './lib';
 
 type Stock = any;
 const Ctx = createContext<{ open: (t: string) => void; has: (t: string) => boolean; toggle: (t: string) => void }>({ open: () => {}, has: () => false, toggle: () => {} });
@@ -30,7 +30,8 @@ function StockRow({ s, extra }: { s: Stock; extra?: React.ReactNode }) {
   </div>;
 }
 
-function Stat({ label, value, sub, d }: { label: string; value: string; sub?: string; d?: string }) {
+function Stat({ label, value, sub, d, onClick }: { label: string; value: string; sub?: string; d?: string; onClick?: () => void }) {
+  if (onClick) return <button type="button" className="ep-stat ep-stat-btn" onClick={onClick}><span className="ep-stat-l">{label} ‹</span><bdi className="ep-stat-v">{value}</bdi>{sub && <bdi className={'ep-stat-s ' + (d || '')}>{sub}</bdi>}</button>;
   return <div className="ep-stat"><span className="ep-stat-l">{label}</span><bdi className="ep-stat-v">{value}</bdi>{sub && <bdi className={'ep-stat-s ' + (d || '')}>{sub}</bdi>}</div>;
 }
 
@@ -46,7 +47,7 @@ function Heatmap() {
   })}</div>;
 }
 
-function Market() {
+function Market({ openSector }: { openSector: (c: string) => void }) {
   const liquid = STOCKS.filter(s => (s.val || 0) >= 1e6);
   const up = STOCKS.filter(s => s.ch > 0).length, down = STOCKS.filter(s => s.ch < 0).length, flat = STOCKS.length - up - down;
   const byVal = [...STOCKS].sort((a, b) => (b.val || 0) - (a.val || 0)).slice(0, 8);
@@ -66,7 +67,7 @@ function Market() {
   const cur = lists[lst];
   return <>
     <div className="ep-grid3">
-      {META.indices.map((i: any) => <Stat key={i.name} label={i.name === 'EGX30' ? 'EGX30' : i.name === 'EGX70EWI' ? 'EGX70' : 'EGX100'} value={num(i.close, 0)} sub={pct(i.change)} d={dir(i.change)} />)}
+      {META.indices.map((i: any) => <Stat key={i.name} label={i.name === 'EGX30' ? 'EGX30' : i.name === 'EGX70EWI' ? 'EGX70' : 'EGX100'} value={num(i.close, 0)} sub={pct(i.change)} d={dir(i.change)} onClick={() => openSector('IDX:' + i.name)} />)}
     </div>
     <div className="ep-breadth" aria-label="اتساع السوق"><span className="up" style={{ flex: up }} /><span className="flat" style={{ flex: flat || 0.0001 }} /><span className="down" style={{ flex: down }} /></div>
     <div className="ep-breadth-l"><bdi className="up">{up} صاعد</bdi><bdi>{flat} ثابت</bdi><bdi className="down">{down} هابط</bdi></div>
@@ -174,6 +175,27 @@ function Sectors({ openSector }: { openSector: (c: string) => void }) {
   </>;
 }
 
+const IDX_AR: Record<string, string> = { EGX30: 'مؤشر EGX30', EGX70EWI: 'مؤشر EGX70 متساوي الأوزان', EGX100EWI: 'مؤشر EGX100 متساوي الأوزان' };
+function IndexDetail({ name, back }: { name: string; back: () => void }) {
+  const info = META.indices.find((i: any) => i.name === name);
+  const mem: { t: string; w?: number }[] = (DATA_MEMBERS[name] || []);
+  const hasW = mem.some(m => m.w !== undefined);
+  const [sort, setSort] = useState(hasW ? 'w' : 'ch');
+  const rows = mem.map(m => ({ s: BY[m.t], t: m.t, w: m.w })).filter(r => r.s);
+  const missing = mem.length - rows.length;
+  rows.sort((a, b) => sort === 'w' ? (b.w || 0) - (a.w || 0) : sort === 'val' ? (b.s.val || 0) - (a.s.val || 0) : sort === 'name' ? nameOf(a.s).localeCompare(nameOf(b.s), 'ar') : b.s.ch - a.s.ch);
+  const avg = rows.length ? rows.reduce((a, r) => a + (r.s.ch || 0), 0) / rows.length : 0;
+  const up = rows.filter(r => r.s.ch > 0).length;
+  const opts = [...(hasW ? [{ value: 'w', label: 'الوزن' }] : []), { value: 'ch', label: 'التغير' }, { value: 'val', label: 'السيولة' }, { value: 'name', label: 'الاسم' }];
+  return <>
+    <button type="button" className="ep-back" onClick={back}>رجوع</button>
+    <h2 className="ep-dt">{IDX_AR[name] || name}</h2>
+    <div className="ep-grid3" style={{ marginTop: 12 }}><Stat label="المؤشر" value={info ? num(info.close, 0) : '—'} sub={info ? pct(info.change) : undefined} d={dir(info?.change)} /><Stat label="الأسهم" value={String(mem.length)} sub={`${up} صاعد`} /><Stat label="متوسط التغير" value={pct(avg)} d={dir(avg)} /></div>
+    <ChoiceRow label="الترتيب" value={sort} onChange={setSort} options={opts} />
+    <Group label={`${rows.length} سهم`} heading="أسهم المؤشر"><div className="ep-list">{rows.map(r => <StockRow key={r.t} s={r.s} extra={<span className="ep-sub">{r.w !== undefined ? <>الوزن <bdi>{r.w.toFixed(2)}%</bdi> · </> : null}سيولة {big(r.s.val)} جنيه</span>} />)}</div></Group>
+    <Caption>المكونات والأوزان من openstockeg.com بحسب آخر تحديث للمؤشر ({MEM_DATE[name] || '—'}). تتغير تركيبة المؤشرات دورياً، وقد تختلف عن القائمة الرسمية لدى EGX.{missing > 0 ? ` ${missing} سهماً غير موجود في مصدر الأسعار اليوم.` : ''} المؤشرات الأخرى متساوية الأوزان، وللمعلومات فقط.</Caption>
+  </>;
+}
 function SectorDetail({ code, back }: { code: string; back: () => void }) {
   const x = sectorInfo(code)!; const m = membersOf(code).sort((a, b) => b.ch - a.ch);
   const avg = m.length ? m.reduce((a, s) => a + s.ch, 0) / m.length : 0;
@@ -551,7 +573,7 @@ function Clock() {
 }
 
 export function App() {
-  const [tab, setTab] = useState(() => (TABS.find(t => '#' + t.v === window.location.hash) || TABS[0]).v); const [sel, setSel] = useState<string | null>(null); const [selSec, setSelSec] = useState<string | null>(null);
+  const [tab, setTab] = useState(() => (TABS.find(t => '#' + t.v === window.location.hash) || TABS[0]).v); const [sel, setSel] = useState<string | null>(null); const [selSec, setSelSec] = useState<string | null>(() => (window.location.hash.startsWith('#idx-') ? 'IDX:' + window.location.hash.slice(5) : null));
   const [savedTheme, setSavedTheme, themeSaved] = useLocalState('ep-theme.v1', 'light');
   const [savedWatch, setSavedWatch, watchSaved] = useLocalState<string[]>('ep-watch.v1', []);
   const [theme, setThemeS] = useState('light'); const [watch, setWatchS] = useState<string[]>([]);
@@ -578,8 +600,8 @@ export function App() {
     <Tape watch={watch} />
     <Search />
     <nav className="ep-tabs" aria-label="الأقسام">{TABS.map(t => <button key={t.v} type="button" className={tab === t.v && !s && !selSec ? 'on' : ''} aria-pressed={tab === t.v && !s && !selSec} onClick={() => goTab(t.v)}>{t.l}{t.v === 'watch' && watch.length ? ` (${watch.length})` : ''}</button>)}</nav>
-    {s ? <Detail s={s} back={() => setSel(null)} /> : selSec ? <SectorDetail code={selSec} back={() => setSelSec(null)} /> :
-      tab === 'market' ? <Market /> : tab === 'watch' ? <Watch list={watch} add={addMany} /> : tab === 'sharia' ? <Sharia /> : tab === 'sectors' ? <Sectors openSector={setSelSec} /> : tab === 'fin' ? <Fin watch={watch} /> : tab === 'news' ? <News watch={watch} /> : tab === 'screener' ? <Screener /> : <Tools />}
+    {s ? <Detail s={s} back={() => setSel(null)} /> : selSec ? (selSec.startsWith('IDX:') ? <IndexDetail name={selSec.slice(4)} back={() => setSelSec(null)} /> : <SectorDetail code={selSec} back={() => setSelSec(null)} />) :
+      tab === 'market' ? <Market openSector={setSelSec} /> : tab === 'watch' ? <Watch list={watch} add={addMany} /> : tab === 'sharia' ? <Sharia /> : tab === 'sectors' ? <Sectors openSector={setSelSec} /> : tab === 'fin' ? <Fin watch={watch} /> : tab === 'news' ? <News watch={watch} /> : tab === 'screener' ? <Screener /> : <Tools />}
     {(watchSaved.message || themeSaved.message) && <Caption>{watchSaved.message || themeSaved.message}</Caption>}
     <Closing>المصادر: أسعار ومؤشرات EGX من TradingView، الأسعار التاريخية من Yahoo Finance، أسماء وتصنيف ومؤشرات القطاعات من openstockeg.com/sectors، وتصنيفات الشريعة من مصفى وكاشف، والأخبار والإفصاحات من marketmakerseg.com. بيانات مجانية قد تتأخر أو تختلف عن وسيطك. للمعلومات فقط وليست توصية بشراء أو بيع.</Closing>
   </FileCard></Ctx.Provider>;

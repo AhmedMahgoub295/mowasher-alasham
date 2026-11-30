@@ -80,3 +80,5 @@ export function verdict(s: Stock): { k: 'ok' | 'no' | 'mix' | 'na'; l: string; d
   if (v.every((x: any) => x === 0)) return { k: 'no', l: 'غير متوافق', d };
   return { k: 'mix', l: 'مختلف عليه', d };
 }
+export const DATA_MEMBERS: Record<string, { t: string; w?: number }[]> = Object.fromEntries(Object.entries(DATA.members || {}).filter(([, v]) => Array.isArray(v))) as any;
+export const MEM_DATE: Record<string, string> = Object.fromEntries(['EGX30', 'EGX70EWI', 'EGX100EWI'].map(k => [k, (DATA.members || {})[k + '_date']]));

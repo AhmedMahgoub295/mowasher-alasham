@@ -230,3 +230,4 @@ body { background: radial-gradient(1200px 380px at 50% -120px, rgb(59 91 219 / .
 :root[data-ep="dark"] .ep-stat, :root[data-ep="dark"] .ep-tabs, :root[data-ep="dark"] .ep-seg button { background: var(--ep-card); }
 :root[data-ep="dark"] .ep-input { background: var(--ep-card); }
 .ep-input { background: var(--ep-card); }
+.ep-stat-btn { font: inherit; color: inherit; text-align: start; cursor: pointer; align-items: flex-start; } .ep-stat-btn:active { transform: scale(.98); } .ep-stat-btn .ep-stat-l { color: var(--ep-acc); font-weight: 600; }
