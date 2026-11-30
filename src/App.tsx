@@ -104,7 +104,7 @@ function Market({ openSector }: { openSector: (c: string) => void }) {
     <Caption>أداء شهر: <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX30 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[0].perf1M)}</span></span>، <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX70 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[1].perf1M)}</span></span>، <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX100 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[2].perf1M)}</span></span>. قيمة التداول <bdi dir="ltr">{big(totalVal)}</bdi> جنيه. تصنيف الشريعة بجوار كل سهم منقول من مصفى وكاشف، وليس حكماً من هذا الموقع، والقطاعات موحدة حسب تصنيف القطاعات المنقول من OpenStockEG؛ ما لم يتحدد يظهر «غير مصنف».</Caption>
     <div className="ep-seg" role="tablist">{Object.entries(lists).map(([k, v]) => <button type="button" key={k} role="tab" aria-selected={lst === k} className={lst === k ? 'on' : ''} onClick={() => setLst(k)}>{v.label}</button>)}</div>
     <div className="ep-list">{cur.rows.slice(0, 5).map(s => <StockRow key={s.t} s={s} extra={cur.ex(s)} />)}</div>
-    <details className="ep-fold"><summary>عرض المزيد من {cur.label}</summary>
+    <details className="ep-fold"><summary>عرض المزيد</summary>
       <div className="ep-list">{cur.rows.slice(5, 8).map(s => <StockRow key={s.t} s={s} extra={cur.ex(s)} />)}</div></details>
 
 
