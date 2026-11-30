@@ -1,5 +1,5 @@
 # Usage: python3 fetch.py && python3 fetch_extra.py && python3 export.py  -> writes ../src/data.ts
-import json
+import json,os
 d=json.load(open('data.json')); e=json.load(open('extra.json',encoding='utf-8'))
 M={'name':'t','description':'n','close':'c','change':'ch','volume':'v','open':'o','high':'h','low':'l','RSI':'rsi','MACD.macd':'macd','MACD.signal':'sig','SMA20':'s20','SMA50':'s50','SMA200':'s200','Recommend.All':'rec','market_cap_basic':'mc','price_earnings_ttm':'pe','Value.Traded':'val','Perf.W':'pw','Perf.1M':'p1m','Perf.3M':'p3m','Perf.YTD':'pytd','Perf.Y':'py','price_52_week_high':'h52','price_52_week_low':'l52','relative_volume_10d_calc':'rv','ADX':'adx','Stoch.K':'stk','ATR':'atr','dividend_yield_recent':'dy','chart':'chart','sup':'sup','res':'res','rs30':'rs','rs_rank':'rk'}
 def r(x):
@@ -10,6 +10,8 @@ def r(x):
 names=e['sector_idx'] or json.load(open('sector_names.json',encoding='utf-8'))
 en2code={x['en']:x['code'] for x in names}
 smap=e['sector_map']
+ext=json.load(open('sharia_ext.json',encoding='utf-8')) if os.path.exists('sharia_ext.json') else {'k':{},'m':{}}
+agg=json.load(open('agg_ext.json',encoding='utf-8')) if os.path.exists('agg_ext.json') else {}
 stocks=[]
 for s in d['stocks']:
     o={M[k]:r(v) for k,v in s.items() if k in M and v is not None}
@@ -18,12 +20,20 @@ for s in d['stocks']:
         o['sec']=en2code.get(m['en'],'')
         if m.get('name_ar'): o['ar']=m['name_ar']
     else: o['sec']=''
+    a=agg.get(s['name'])
+    if a:
+        if not o['sec'] and a.get('ar'): o['sx']=a['ar']
+        if 'm' in a: o['cm']=a['m']
+        if 'k' in a: o['ck']=a['k']
+    if not o['sec'] and 'sx' not in o and (ext['k'].get(s['name']) or {}).get('sec'): o['sx']=ext['k'][s['name']]['sec']
     fu=(e.get('fund') or {}).get(s['name'])
     if fu: o['f']=fu
+    if s['name'] in {l.split(' ',1)[0] for l in open('sharia_list.txt',encoding='utf-8').read().strip().split('\n')}:
+        mm=ext['m'].get(s['name']); kk=ext['k'].get(s['name'])
+        if mm: o['cm']=1 if mm=='Halal' else 0
+        if ext['k']: o['ck']=1 if kk else 0
     stocks.append(o)
 sh=[l.split(' ',1) for l in open('sharia_list.txt',encoding='utf-8').read().strip().split('\n')]
-import os
-ext=json.load(open('sharia_ext.json',encoding='utf-8')) if os.path.exists('sharia_ext.json') else {'k':{},'m':{}}
 sh_out=[]
 for a,b in sh:
     m=smap.get(a) or {}

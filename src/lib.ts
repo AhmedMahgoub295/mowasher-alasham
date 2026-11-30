@@ -70,3 +70,13 @@ export function tags(s: Stock): string[] {
 export function sma(arr: number[], n: number) {
   return arr.map((_, i) => (i + 1 < n ? null : arr.slice(i + 1 - n, i + 1).reduce((a, b) => a + b, 0) / n));
 }
+
+export const secOf = (s: Stock) => (s.sec && SEC[s.sec] ? SEC[s.sec].ar : s.sx || 'غير مصنف');
+export function verdict(s: Stock): { k: 'ok' | 'no' | 'mix' | 'na'; l: string; d: string } {
+  const v = [s.cm, s.ck].filter((x: any) => x !== undefined);
+  const d = `مصفى: ${s.cm === undefined ? 'لا بيانات' : s.cm ? 'متوافق' : 'غير متوافق'} · كاشف: ${s.ck === undefined ? 'لا بيانات' : s.ck ? 'متوافق' : 'غير مدرج'}`;
+  if (!v.length) return { k: 'na', l: 'بدون تصنيف', d };
+  if (v.every((x: any) => x === 1)) return { k: 'ok', l: 'متوافق', d };
+  if (v.every((x: any) => x === 0)) return { k: 'no', l: 'غير متوافق', d };
+  return { k: 'mix', l: 'مختلف عليه', d };
+}

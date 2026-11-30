@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Callout, Caption, Closing, Facts, FileCard, Group, ChoiceRow, TextField, TextLink, useLocalState } from './kit';
-import { BY, META, NEWS, SECTORS, SHARIA, STOCKS, big, dir, isSharia, momentum, momentumLabel, nameOf, norm, num, pct, pivots, price, sectorAr, sectorInfo, sma, tags } from './lib';
+import { BY, META, NEWS, SECTORS, SHARIA, STOCKS, big, dir, isSharia, momentum, momentumLabel, nameOf, norm, num, pct, pivots, price, sectorAr, sectorInfo, secOf, verdict, sma, tags } from './lib';
 
 type Stock = any;
 const Ctx = createContext<{ open: (t: string) => void; has: (t: string) => boolean; toggle: (t: string) => void }>({ open: () => {}, has: () => false, toggle: () => {} });
@@ -10,13 +10,18 @@ function Star({ t }: { t: string }) {
   return <button type="button" className={'ep-star' + (on ? ' on' : '')} aria-pressed={on} aria-label={on ? `إزالة ${t} من المتابعة` : `إضافة ${t} للمتابعة`} onClick={() => toggle(t)}>{on ? '★' : '☆'}</button>;
 }
 
+function Verdict({ s, full }: { s: Stock; full?: boolean }) {
+  const v = verdict(s);
+  return <span className={'ep-vd ' + v.k} title={v.d}>{v.l}{full && v.k !== 'na' && <small> ({v.d})</small>}</span>;
+}
+
 function StockRow({ s, extra }: { s: Stock; extra?: React.ReactNode }) {
   const { open } = useContext(Ctx);
   return <div className="ep-row">
     <button type="button" className="ep-row-open" onClick={() => open(s.t)}>
       <span className="ep-row-main">
         <span className="ep-name">{nameOf(s)}</span>
-        <span className="ep-meta"><bdi className="ep-code">{s.t}</bdi><span>{sectorAr(s.sec)}</span>{isSharia(s.t) && <span className="ep-sh">قائمتك</span>}</span>
+        <span className="ep-meta"><bdi className="ep-code">{s.t}</bdi><span>{secOf(s)}</span><Verdict s={s} />{isSharia(s.t) && <span className="ep-sh">قائمتك</span>}</span>
         {extra}
       </span>
       <span className="ep-row-num"><bdi className="ep-price">{price(s.c)}</bdi><bdi className={'ep-chg ' + dir(s.ch)}>{pct(s.ch)}</bdi></span>
@@ -65,7 +70,7 @@ function Market() {
     </div>
     <div className="ep-breadth" aria-label="اتساع السوق"><span className="up" style={{ flex: up }} /><span className="flat" style={{ flex: flat || 0.0001 }} /><span className="down" style={{ flex: down }} /></div>
     <div className="ep-breadth-l"><bdi className="up">{up} صاعد</bdi><bdi>{flat} ثابت</bdi><bdi className="down">{down} هابط</bdi></div>
-    <Caption>أداء شهر: <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX30 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[0].perf1M)}</span></span>، <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX70 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[1].perf1M)}</span></span>، <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX100 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[2].perf1M)}</span></span>. قيمة التداول <bdi dir="ltr">{big(totalVal)}</bdi> جنيه.</Caption>
+    <Caption>أداء شهر: <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX30 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[0].perf1M)}</span></span>، <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX70 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[1].perf1M)}</span></span>، <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX100 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[2].perf1M)}</span></span>. قيمة التداول <bdi dir="ltr">{big(totalVal)}</bdi> جنيه. تصنيف الشريعة بجوار كل سهم منقول من مصفى وكاشف، وليس حكماً من هذا الموقع، وقطاع بعض الأسهم من مصادر خارجية.</Caption>
     <div className="ep-seg" role="tablist">{Object.entries(lists).map(([k, v]) => <button type="button" key={k} role="tab" aria-selected={lst === k} className={lst === k ? 'on' : ''} onClick={() => setLst(k)}>{v.label}</button>)}</div>
     <div className="ep-list">{cur.rows.slice(0, 5).map(s => <StockRow key={s.t} s={s} extra={cur.ex(s)} />)}</div>
     <details className="ep-fold"><summary>عرض المزيد من {cur.label}</summary>
@@ -149,7 +154,7 @@ function Sharia() {
         <span className="ep-sub">زخم {m}/100 ({momentumLabel(m)}) · RSI <bdi>{num(s.rsi, 0)}</bdi> · سيولة {big(s.val)} جنيه</span>
       </>} />;
     })}</div>
-    {missing.length > 0 && <Callout title="بدون بيانات" tone="warning">{missing.map(r => `${r.x.ar} (${r.x.t}، ${sectorAr(r.x.sec)})`).join('، ')}: غير موجود في مصدر الأسعار اليوم، ربما تغير رمزه أو تم إيقافه.</Callout>}
+    {missing.length > 0 && <Callout title="بدون بيانات" tone="warning">{missing.map(r => `${r.x.ar} (${r.x.t}، ${secOf(BY[r.x.t] || r.x)})`).join('، ')}: غير موجود في مصدر الأسعار اليوم، ربما تغير رمزه أو تم إيقافه.</Callout>}
     <Caption>مصدر التصنيفات: مصفى (musaffa.com) وكاشف (kasheif.com)، آخر تحديث مع بيانات السوق. نسبة التطهير ودرجة النقاء من كاشف.</Caption>
   </>;
 }
@@ -188,7 +193,7 @@ function NewsItem({ n }: { n: any }) {
     <div className="ep-news-top"><span className="ep-tag">{n.cat}</span><bdi className="ep-sub">{n.ts}</bdi></div>
     <div className="ep-news-t">{n.title}</div>
     <div className="ep-news-f">
-      {s ? <button type="button" className="ep-chip" onClick={() => open(s.t)}><bdi className="ep-code">{s.t}</bdi><span>{nameOf(s)}</span><span className="ep-sub">{sectorAr(s.sec)}</span></button> : n.t ? <bdi className="ep-code">{n.t}</bdi> : null}
+      {s ? <button type="button" className="ep-chip" onClick={() => open(s.t)}><bdi className="ep-code">{s.t}</bdi><span>{nameOf(s)}</span><span className="ep-sub">{secOf(s)}</span></button> : n.t ? <bdi className="ep-code">{n.t}</bdi> : null}
       <span className="ep-sub">{n.src}</span>
       <TextLink href={n.u}>فتح الخبر</TextLink>
     </div>
@@ -385,7 +390,7 @@ function Snapshot({ s }: { s: Stock }) {
     <div className="ep-grid3"><Stat label="الأسهم المتداولة" value={big(s.v)} /><Stat label="قيمة التداول" value={big(s.val)} sub="جنيه" /><Stat label="ترتيب السيولة" value={rank ? `${rank} / ${total}` : '—'} /></div>
     {pos !== null && <><div className="ep-gauge"><span className="ep-gauge-m" style={{ insetInlineStart: pos + '%' }} /></div>
       <div className="ep-gauge-l"><bdi>{num(s.l52)}</bdi><span>نطاق 52 أسبوع: السعر عند {Math.round(pos)}% من النطاق</span><bdi>{num(s.h52)}</bdi></div></>}
-    {peers.length > 0 && <><div className="ep-sub" style={{ margin: '12px 0 4px' }}>أسهم من نفس القطاع ({sectorAr(s.sec)})</div>
+    {peers.length > 0 && <><div className="ep-sub" style={{ margin: '12px 0 4px' }}>أسهم من نفس القطاع ({secOf(s)})</div>
       <div className="ep-peers">{peers.map(p => <button type="button" key={p.t} className="ep-chip" onClick={() => open(p.t)}><bdi className="ep-code">{p.t}</bdi><span>{nameOf(p)}</span><bdi className={'ep-chg ' + dir(p.ch)}>{pct(p.ch)}</bdi></button>)}</div></>}
   </>;
 }
@@ -398,7 +403,7 @@ function Detail({ s, back }: { s: Stock; back: () => void }) {
     <button type="button" className="ep-back" onClick={back}>رجوع</button>
     <div className="ep-dh">
       <div><h2 className="ep-dt">{nameOf(s)}</h2>
-        <div className="ep-meta"><bdi className="ep-code">{s.t}</bdi><span>{sectorAr(s.sec)}</span><span dir="ltr">{s.n}</span>{isSharia(s.t) && <span className="ep-sh">ضمن قائمتك</span>}</div></div>
+        <div className="ep-meta"><bdi className="ep-code">{s.t}</bdi><span>{secOf(s)}</span><span dir="ltr">{s.n}</span><Verdict s={s} full />{isSharia(s.t) && <span className="ep-sh">ضمن قائمتك</span>}</div></div>
       <div className="ep-dp"><bdi className="ep-price big">{price(s.c)} <small>جنيه</small></bdi><bdi className={'ep-chg ' + dir(s.ch)}>{pct(s.ch)}</bdi><Star t={s.t} /></div>
     </div>
     {s.chart ? <Chart s={s} /> : <Callout title="لا يوجد رسم بياني" tone="note">مصدر الأسعار التاريخية لا يغطي هذا السهم اليوم. باقي المؤشرات من بيانات الجلسة.</Callout>}
@@ -430,7 +435,7 @@ function Detail({ s, back }: { s: Stock; back: () => void }) {
   </>;
 }
 function Paragraph2({ s, pos }: { s: Stock; pos: number | null }) {
-  const sec = s.sec ? sectorAr(s.sec) : 'غير مصنف';
+  const sec = s.sec ? secOf(s) : 'غير مصنف';
   return <p className="ep-para">{nameOf(s)} (<bdi>{s.t}</bdi>) سهم في قطاع {sec}، آخر سعر <bdi>{price(s.c)}</bdi> جنيه ({pct(s.ch)} اليوم).{s.p1m !== undefined ? ` خلال شهر ${s.p1m >= 0 ? 'ارتفع' : 'انخفض'} ${Math.abs(s.p1m).toFixed(1)}% مقابل ${pct(META.indices[0].perf1M)} لمؤشر EGX30.` : ''}{pos !== null ? ` يتداول عند ${pos}% من نطاق 52 أسبوع (${num(s.l52)} إلى ${num(s.h52)}).` : ''}{s.rsi ? ` مؤشر RSI ${num(s.rsi, 1)}.` : ''} وصف آلي من بيانات السوق، وليس توصية.</p>;
 }
 
@@ -455,7 +460,7 @@ function Search() {
   return <div className="ep-search">
     <input type="search" className="ep-input" value={q} onChange={e => setQ(e.target.value)} placeholder="ابحث باسم الشركة أو كود السهم" aria-label="بحث عن سهم" />
     {q && <div className="ep-results">{res.length ? res.map(s => <button type="button" key={s.t} className="ep-res" onClick={() => { open(s.t); setQ(''); }}>
-      <span className="ep-row-main"><span className="ep-name">{nameOf(s)}</span><span className="ep-meta"><bdi className="ep-code">{s.t}</bdi><span>{sectorAr(s.sec)}</span></span></span>
+      <span className="ep-row-main"><span className="ep-name">{nameOf(s)}</span><span className="ep-meta"><bdi className="ep-code">{s.t}</bdi><span>{secOf(s)}</span><Verdict s={s} /></span></span>
       <span className="ep-row-num"><bdi className="ep-price">{price(s.c)}</bdi><bdi className={'ep-chg ' + dir(s.ch)}>{pct(s.ch)}</bdi></span></button>) : <div className="ep-sub" style={{ padding: 12 }}>لا نتائج لـ "{q}"</div>}</div>}
   </div>;
 }
