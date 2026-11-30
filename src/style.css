@@ -240,14 +240,21 @@ body { background: radial-gradient(1200px 380px at 50% -120px, rgb(59 91 219 / .
 .ep-home { display: block; cursor: pointer; background: none; border: 0; padding: 0; margin: 0; color: inherit; text-align: start; } .ep-home:focus-visible { outline: 2px solid var(--ep-acc); outline-offset: 3px; border-radius: 6px; }
 
 /* 3D background + distinctive landing */
-.ep-bg3d { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.ep-bg3d { position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
 #root { position: relative; z-index: 1; }
+.file-card { position: relative; z-index: 1; }
 .ep-clock { background: linear-gradient(135deg, #14214d 0%, #3b2f8f 60%, #5b3fd1 100%); border: 0; box-shadow: 0 8px 24px rgb(59 47 143 / .35); color: #f4f6ff; }
 .ep-clock-t { color: #fff; text-shadow: 0 0 18px rgb(120 160 255 / .55); } .ep-clock-d { color: rgb(226 232 255 / .78); } .ep-clock-s { color: rgb(226 232 255 / .85); }
 .ep-clock-s::before { background: #8d93b8; } .ep-clock-s.on { color: #5ef0b8; } .ep-clock-s.on::before { background: #5ef0b8; box-shadow: 0 0 0 3px rgb(94 240 184 / .25); }
-.ep-brand { background: linear-gradient(90deg, var(--ep-acc), var(--ep-acc2) 60%, #0b8a7c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ep-brand { position: relative; font-size: 34px !important; font-weight: 800 !important; background: linear-gradient(90deg, #2f4fd6, #7048e8 55%, #0aa58f); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 10px rgb(112 72 232 / .35)); }
+.ep-home::after { content: ''; display: block; width: 64px; height: 4px; margin-top: 4px; border-radius: 4px; background: linear-gradient(90deg, #7048e8, #0aa58f); }
+:root[data-ep="dark"] .ep-brand { background: linear-gradient(90deg, #8fb0ff, #b79bff 55%, #4fe0c4); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 2px 12px rgb(143 176 255 / .45)); }
 .ep-home { color: transparent; }
 .ep-row-open, .ep-row { border-radius: 14px; }
 .ep-list { background: rgb(255 255 255 / .55); border-radius: 16px; padding: 0 12px; }
 :root[data-ep="dark"] .ep-list { background: rgb(11 18 32 / .6); }
 @media (prefers-reduced-motion: reduce) { .ep-bg3d { opacity: .6; } }
+
+@media (max-width: 600px) { .ep-brand { font-size: 29px !important; } }
+.ep-grid4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 8px 0; }
+@media (min-width: 640px) { .ep-grid4 { grid-template-columns: repeat(4, 1fr); } }

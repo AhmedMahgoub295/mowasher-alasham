@@ -10,12 +10,12 @@ export function Bg3D() {
     const N = small ? 38 : 70; const LINK = small ? 1.05 : 1.0;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     let W = 0, H = 0;
-    const resize = () => { W = window.innerWidth; H = window.innerHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; cx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    const resize = () => { W = window.innerWidth; H = Math.min(340, Math.round(window.innerHeight * 0.45)); cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; cx.setTransform(dpr, 0, 0, dpr, 0, 0); };
     resize(); window.addEventListener('resize', resize);
     let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     const P = Array.from({ length: N }, () => ({ x: rnd() * 2 - 1, y: rnd() * 2 - 1, z: rnd() * 2 - 1, s: 0.6 + rnd() * 1.2, h: rnd() }));
     let tx = 0, ty = 0, ax = 0, ay = 0, raf = 0, t0 = performance.now(), last = 0;
-    const move = (e: PointerEvent | TouchEvent) => { const p: any = 'touches' in e ? e.touches[0] : e; if (!p) return; tx = (p.clientX / W - 0.5) * 2; ty = (p.clientY / H - 0.5) * 2; };
+    const move = (e: PointerEvent | TouchEvent) => { const p: any = 'touches' in e ? e.touches[0] : e; if (!p) return; tx = (p.clientX / window.innerWidth - 0.5) * 2; ty = (p.clientY / window.innerHeight - 0.5) * 2; };
     window.addEventListener('pointermove', move as any, { passive: true }); window.addEventListener('touchmove', move as any, { passive: true });
     const draw = (now: number) => {
       raf = requestAnimationFrame(draw);
@@ -26,7 +26,7 @@ export function Bg3D() {
       const ry = t * 0.08 + ax * 0.6, rx = ay * 0.4 + Math.sin(t * 0.05) * 0.15;
       const cy = Math.cos(ry), sy = Math.sin(ry), cX = Math.cos(rx), sX = Math.sin(rx);
       cx.clearRect(0, 0, W, H);
-      const R = Math.min(W, H) * 0.62; const pr: { x: number; y: number; z: number; s: number; h: number }[] = [];
+      const R = Math.min(W, H * 1.6) * 0.5; const pr: { x: number; y: number; z: number; s: number; h: number }[] = [];
       for (const p of P) {
         const x1 = p.x * cy - p.z * sy, z1 = p.x * sy + p.z * cy;
         const y2 = p.y * cX - z1 * sX, z2 = p.y * sX + z1 * cX;

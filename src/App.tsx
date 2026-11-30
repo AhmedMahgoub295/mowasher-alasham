@@ -66,8 +66,9 @@ function Market({ openSector }: { openSector: (c: string) => void }) {
   };
   const cur = lists[lst];
   return <>
-    <div className="ep-grid3">
+    <div className="ep-grid4">
       {META.indices.map((i: any) => <Stat key={i.name} label={i.name === 'EGX30' ? 'EGX30' : i.name === 'EGX70EWI' ? 'EGX70' : 'EGX100'} value={num(i.close, 0)} sub={pct(i.change)} d={dir(i.change)} onClick={() => openSector('IDX:' + i.name)} />)}
+      {(() => { const m = (DATA_MEMBERS.EGX33 || []).map(x => BY[x.t]).filter(Boolean); const av = m.length ? m.reduce((q, s) => q + (s.ch || 0), 0) / m.length : 0; return m.length ? <Stat label="EGX33 الشريعة" value={pct(av)} sub={`متوسط ${m.length} سهم`} d={dir(av)} onClick={() => openSector('IDX:EGX33')} /> : null; })()}
     </div>
     <div className="ep-breadth" aria-label="اتساع السوق"><span className="up" style={{ flex: up }} /><span className="flat" style={{ flex: flat || 0.0001 }} /><span className="down" style={{ flex: down }} /></div>
     <div className="ep-breadth-l"><bdi className="up">{up} صاعد</bdi><bdi>{flat} ثابت</bdi><bdi className="down">{down} هابط</bdi></div>
@@ -175,7 +176,7 @@ function Sectors({ openSector }: { openSector: (c: string) => void }) {
   </>;
 }
 
-const IDX_AR: Record<string, string> = { EGX30: 'مؤشر EGX30', EGX70EWI: 'مؤشر EGX70 متساوي الأوزان', EGX100EWI: 'مؤشر EGX100 متساوي الأوزان' };
+const IDX_AR: Record<string, string> = { EGX33: 'مؤشر EGX33 للشريعة', EGX30: 'مؤشر EGX30', EGX70EWI: 'مؤشر EGX70 متساوي الأوزان', EGX100EWI: 'مؤشر EGX100 متساوي الأوزان' };
 function IndexDetail({ name, back }: { name: string; back: () => void }) {
   const info = META.indices.find((i: any) => i.name === name);
   const mem: { t: string; w?: number }[] = (DATA_MEMBERS[name] || []);
@@ -190,10 +191,10 @@ function IndexDetail({ name, back }: { name: string; back: () => void }) {
   return <>
     <button type="button" className="ep-back" onClick={back}>رجوع</button>
     <h2 className="ep-dt">{IDX_AR[name] || name}</h2>
-    <div className="ep-grid3" style={{ marginTop: 12 }}><Stat label="المؤشر" value={info ? num(info.close, 0) : '—'} sub={info ? pct(info.change) : undefined} d={dir(info?.change)} /><Stat label="الأسهم" value={String(mem.length)} sub={`${up} صاعد`} /><Stat label="متوسط التغير" value={pct(avg)} d={dir(avg)} /></div>
+    <div className="ep-grid3" style={{ marginTop: 12 }}>{info ? <Stat label="المؤشر" value={num(info.close, 0)} sub={pct(info.change)} d={dir(info.change)} /> : null}<Stat label="الأسهم" value={String(mem.length)} sub={`${up} صاعد`} /><Stat label="متوسط التغير" value={pct(avg)} d={dir(avg)} /></div>
     <ChoiceRow label="الترتيب" value={sort} onChange={setSort} options={opts} />
     <Group label={`${rows.length} سهم`} heading="أسهم المؤشر"><div className="ep-list">{rows.map(r => <StockRow key={r.t} s={r.s} extra={<span className="ep-sub">{r.w !== undefined ? <>الوزن <bdi>{r.w.toFixed(2)}%</bdi> · </> : null}سيولة {big(r.s.val)} جنيه</span>} />)}</div></Group>
-    <Caption>المكونات والأوزان من openstockeg.com بحسب آخر تحديث للمؤشر ({MEM_DATE[name] || '—'}). تتغير تركيبة المؤشرات دورياً، وقد تختلف عن القائمة الرسمية لدى EGX.{missing > 0 ? ` ${missing} سهماً غير موجود في مصدر الأسعار اليوم.` : ''} المؤشرات الأخرى متساوية الأوزان، وللمعلومات فقط.</Caption>
+    <Caption>{name === 'EGX33' ? 'مكونات EGX33 كما تعرضها كاشف (kasheif.com)، وهي الأسهم المتوافقة من المؤشر بحسب كاشف، فقد تكون أقل من 33 سهماً. مستوى المؤشر نفسه غير متاح تلقائياً هنا، والرقم المعروض هو متوسط تغير الأسهم المعروضة وليس تغير المؤشر.' : `المكونات والأوزان من openstockeg.com بحسب آخر تحديث للمؤشر (${MEM_DATE[name] || '—'}).`} تتغير تركيبة المؤشرات دورياً، وقد تختلف عن القائمة الرسمية لدى EGX.{missing > 0 ? ` ${missing} سهماً غير موجود في مصدر الأسعار اليوم.` : ''} المؤشرات الأخرى متساوية الأوزان، وللمعلومات فقط.</Caption>
   </>;
 }
 function SectorDetail({ code, back }: { code: string; back: () => void }) {
