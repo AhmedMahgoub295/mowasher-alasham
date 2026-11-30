@@ -545,7 +545,7 @@ function Paragraph2({ s, pos }: { s: Stock; pos: number | null }) {
   return <p className="ep-para">{nameOf(s)} (<bdi>{s.t}</bdi>) سهم في قطاع {sec}، آخر سعر <bdi>{price(s.c)}</bdi> جنيه ({pct(s.ch)} اليوم).{s.p1m !== undefined ? ` خلال شهر ${s.p1m >= 0 ? 'ارتفع' : 'انخفض'} ${Math.abs(s.p1m).toFixed(1)}% مقابل ${pct(META.indices[0].perf1M)} لمؤشر EGX30.` : ''}{pos !== null ? ` يتداول عند ${pos}% من نطاق 52 أسبوع (${num(s.l52)} إلى ${num(s.h52)}).` : ''}{s.rsi ? ` مؤشر RSI ${num(s.rsi, 1)}.` : ''} وصف آلي من بيانات السوق، وليس توصية.</p>;
 }
 
-const TABS = [{ v: 'market', l: 'السوق' }, { v: 'watch', l: 'قائمة المتابعة' }, { v: 'sharia', l: 'قائمة الشريعة' }, { v: 'sectors', l: 'القطاعات' }, { v: 'fin', l: 'التحليل المالي' }, { v: 'news', l: 'الأخبار' }, { v: 'screener', l: 'الفاحص' }, { v: 'tools', l: 'الأدوات' }];
+const TABS = [{ v: 'market', l: 'السوق' }, { v: 'watch', l: 'قائمة المتابعة' }, { v: 'sharia', l: 'قائمة الشريعة' }, { v: 'sectors', l: 'القطاعات' }, { v: 'news', l: 'الأخبار' }, { v: 'screener', l: 'الفاحص' }];
 
 function Tape({ watch }: { watch: string[] }) {
   const { open } = useContext(Ctx);
@@ -640,6 +640,24 @@ function FinBlock({ s }: { s: any }) {
   return <><Facts items={items} /><Caption>أرقام وصفية من TradingView وتغطيتها ناقصة لبعض الأسهم. قارنها بتقارير الشركة. ليست توصية.</Caption></>;
 }
 
+function ScreenerHub({ watch }: { watch: string[] }) {
+  const modeForHash = () => window.location.hash === '#fin' ? 'financial' : 'technical';
+  const [mode, setMode] = useState(modeForHash);
+  const [toolsOpen, setToolsOpen] = useState(() => window.location.hash === '#tools');
+  useEffect(() => {
+    const restore = () => { setMode(modeForHash()); setToolsOpen(window.location.hash === '#tools'); };
+    window.addEventListener('popstate', restore); window.addEventListener('hashchange', restore);
+    return () => { window.removeEventListener('popstate', restore); window.removeEventListener('hashchange', restore); };
+  }, []);
+  const choose = (v: string) => { setMode(v); history.pushState(null, '', v === 'financial' ? '#fin' : '#screener'); };
+  return <>
+    <label className="k-field ep-hub-mode"><span className="k-label">وضع الفاحص</span><select className="ep-select" value={mode} onChange={e => choose(e.target.value)}><option value="technical">فني وفلاتر متقدمة</option><option value="financial">التحليل المالي</option></select></label>
+    <Caption>{mode === 'financial' ? 'ترتيب مالي مع ملخص مكرر الربحية وعائد التوزيعات والعائد على حقوق الملكية.' : 'فحص بالشروط الفنية ونطاق البحث والأرقام المالية، مع حفظ اختياراتك.'}</Caption>
+    {mode === 'financial' ? <Fin watch={watch} /> : <Screener watch={watch} />}
+    <details className="ep-fold" open={toolsOpen} onToggle={e => setToolsOpen(e.currentTarget.open)}><summary>أدوات الفاحص: حاسبة حجم الصفقة</summary><Tools /></details>
+  </>;
+}
+
 const SunI = () => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>;
 const MoonI = () => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>;
 
@@ -661,7 +679,7 @@ function Clock() {
 }
 
 export function App() {
-  const [tab, setTab] = useState(() => (TABS.find(t => '#' + t.v === window.location.hash) || TABS[0]).v); const [sel, setSel] = useState<string | null>(null); const [selSec, setSelSec] = useState<string | null>(() => (window.location.hash.startsWith('#idx-') ? 'IDX:' + window.location.hash.slice(5) : null));
+  const [tab, setTab] = useState(() => (['#fin', '#tools'].includes(window.location.hash) ? 'screener' : (TABS.find(t => '#' + t.v === window.location.hash) || TABS[0]).v)); const [sel, setSel] = useState<string | null>(null); const [selSec, setSelSec] = useState<string | null>(() => (window.location.hash.startsWith('#idx-') ? 'IDX:' + window.location.hash.slice(5) : null));
   const [savedTheme, setSavedTheme, themeSaved] = useLocalState('ep-theme.v1', 'light');
   const [savedWatch, setSavedWatch, watchSaved] = useLocalState<string[]>('ep-watch.v1', []);
   const [theme, setThemeS] = useState('light'); const [watch, setWatchS] = useState<string[]>([]);
@@ -682,7 +700,7 @@ export function App() {
     const restore = () => {
       const hash = window.location.hash; const found = TABS.find(t => '#' + t.v === hash);
       if (hash.startsWith('#idx-')) { setSel(null); setSelSec('IDX:' + hash.slice(5)); return; }
-      setTab((found || TABS[0]).v); setSel(null); setSelSec(null);
+      setTab(['#fin', '#tools'].includes(hash) ? 'screener' : (found || TABS[0]).v); setSel(null); setSelSec(null);
     };
     window.addEventListener('popstate', restore); window.addEventListener('hashchange', restore);
     return () => { window.removeEventListener('popstate', restore); window.removeEventListener('hashchange', restore); };
@@ -700,7 +718,7 @@ export function App() {
     <Search />
     <nav className="ep-tabs" aria-label="الأقسام">{TABS.map(t => <button key={t.v} type="button" className={tab === t.v && !s && !selSec ? 'on' : ''} aria-pressed={tab === t.v && !s && !selSec} onClick={() => goTab(t.v)}>{t.l}{t.v === 'watch' && watch.length ? ` (${watch.length})` : ''}</button>)}</nav>
     {s ? <Detail key={s.t} s={s} back={() => setSel(null)} /> : selSec ? (selSec.startsWith('IDX:') ? <IndexDetail name={selSec.slice(4)} back={() => setSelSec(null)} /> : <SectorDetail code={selSec} back={() => setSelSec(null)} />) :
-      tab === 'market' ? <Market openSector={setSelSec} /> : tab === 'watch' ? <Watch list={watch} add={addMany} /> : tab === 'sharia' ? <Sharia /> : tab === 'sectors' ? <Sectors openSector={setSelSec} /> : tab === 'fin' ? <Fin watch={watch} /> : tab === 'news' ? <News watch={watch} /> : tab === 'screener' ? <Screener watch={watch} /> : <Tools />}
+      tab === 'market' ? <Market openSector={setSelSec} /> : tab === 'watch' ? <Watch list={watch} add={addMany} /> : tab === 'sharia' ? <Sharia /> : tab === 'sectors' ? <Sectors openSector={setSelSec} /> : tab === 'news' ? <News watch={watch} /> : <ScreenerHub watch={watch} />}
     {(watchSaved.message || themeSaved.message) && <Caption>{watchSaved.message || themeSaved.message}</Caption>}
     <Closing>المصادر: أسعار ومؤشرات EGX من TradingView، الأسعار التاريخية من Yahoo Finance، أسماء وتصنيف ومؤشرات القطاعات من openstockeg.com/sectors، وتصنيفات الشريعة من مصفى وكاشف، والأخبار والإفصاحات من marketmakerseg.com. بيانات مجانية قد تتأخر أو تختلف عن وسيطك. للمعلومات فقط وليست توصية بشراء أو بيع.</Closing>
   </FileCard></Ctx.Provider>;
