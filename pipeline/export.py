@@ -40,7 +40,7 @@ for a,b in sh:
     m=smap.get(a) or {}
     x={'t':a,'ar':b,'sec':en2code.get(m.get('en'),''),'en':m.get('en','')}
     k=ext['k'].get(a)
-    if k: x['k']={q:k[q] for q in ('pur','grade','fs','egx33','naskh') if k.get(q) not in (None,'',False)}; x['k']['ok']=1
+    if k: x['k']={q:k[q] for q in ('pur','grade','fs','egx33') if k.get(q) not in (None,'',False)}; x['k']['ok']=1
     if ext['m'].get(a): x['m']=ext['m'][a]
     sh_out.append(x)
 idx=r(e['sector_idx']) if e['sector_idx'] else []

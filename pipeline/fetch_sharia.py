@@ -33,7 +33,7 @@ def crawl(q):
 K={}
 for c in crawl("shariahStatus=Halal&pure=False&semiPure=False"): K.setdefault(c['t'],c)
 n_all=len(K)
-for key,q in (('egx33',"indexIds=5&pure=False&semiPure=False"),('naskh',"indexIds=6&pure=False&semiPure=False")):
+for key,q in (('egx33',"indexIds=5&pure=False&semiPure=False"),):
     for c in crawl(q):
         K.setdefault(c['t'],c); K[c['t']][key]=True
 print('kasheif halal',n_all,'total',len(K))

@@ -123,7 +123,7 @@ function Watch({ list, add }: { list: string[]; add: (ts: string[]) => void }) {
 
 const SH_FILTERS = [
   { value: 'all', label: 'الكل' }, { value: 'both', label: 'متفق عليه' }, { value: 'mus', label: 'مصفى فقط' }, { value: 'kas', label: 'كاشف فقط' },
-  { value: 'pure', label: 'نقي' }, { value: 'semi', label: 'شبه نقي' }, { value: 'egx33', label: 'EGX33' }, { value: 'naskh', label: 'نسك' },
+  { value: 'pure', label: 'نقي' }, { value: 'semi', label: 'شبه نقي' }, { value: 'egx33', label: 'EGX33' },
 ];
 const shMus = (x: any) => x.m === 'Halal';
 const shKas = (x: any) => !!(x.k && x.k.ok);
@@ -134,7 +134,6 @@ function shMatch(x: any, f: string) {
   if (f === 'pure') return x.k?.grade === 'نقي';
   if (f === 'semi') return x.k?.grade === 'شبه نقي';
   if (f === 'egx33') return !!x.k?.egx33;
-  if (f === 'naskh') return !!x.k?.naskh;
   return true;
 }
 function shTags(x: any): { t: string; c?: string }[] {
@@ -144,7 +143,6 @@ function shTags(x: any): { t: string; c?: string }[] {
   if (x.k?.grade) o.push({ t: x.k.grade, c: 'ok' });
   if (x.k && x.k.pur !== undefined) o.push({ t: 'تطهير ' + num(x.k.pur, 2) + '%' });
   if (x.k?.egx33) o.push({ t: 'EGX33' });
-  if (x.k?.naskh) o.push({ t: 'نسك' });
   return o;
 }
 function Sharia() {
@@ -162,9 +160,14 @@ function Sharia() {
   return <>
     <div className="ep-grid3"><Stat label="أسهم قائمتك" value={String(SHARIA.length)} sub={allFound.length + ' بياناتها متاحة'} /><Stat label="متوسط التغير" value={pct(avg)} d={dir(avg)} /><Stat label="صاعد / هابط" value={up + ' / ' + down} /></div>
     <Callout title="عن التصنيفات" tone="note">القائمة قائمتك أنت (45 سهماً). التصنيفات المعروضة منقولة كما هي من موقعي <TextLink href="https://musaffa.com/stock-screener/eg/">مصفى</TextLink> و<TextLink href="https://kasheif.com/">كاشف</TextLink> وهما يختلفان في المنهجية، وليست حكماً شرعياً من هذا الموقع. «غير مدرج في كاشف» تعني أن السهم غير موجود في قائمة كاشف المتوافقة، وليست حكماً بعدم التوافق. راجع المصدر وجهة الفتوى قبل أي قرار.</Callout>
-    <ChoiceRow label="التصنيف" value={flt} onChange={setFlt} options={SH_FILTERS.map(o => ({ value: o.value, label: o.value === 'all' ? o.label : `${o.label} (${cnt(o.value)})` }))} />
-    <ChoiceRow label="ترتيب القائمة" value={sort} onChange={setSort} options={[...PX_SORTS, { value: 'mo', label: 'الزخم' }, { value: 'val', label: 'السيولة' }, { value: 'rk', label: 'القوة النسبية' }]} />
-    <Caption>{sorted.length} سهم بحسب التصنيف المختار.</Caption>
+    <div className="ep-sh-controls">
+      <div className="ep-sh-controls-head"><strong>تصفية وترتيب القائمة</strong><button type="button" className="ep-sh-reset" disabled={flt === 'all' && sort === 'ch'} onClick={() => { setFlt('all'); setSort('ch'); }}>إعادة ضبط</button></div>
+      <div className="ep-sh-controls-grid">
+        <label className="k-field"><span className="k-label">عرض الأسهم</span><select className="ep-select" value={flt} onChange={e => setFlt(e.target.value)}>{SH_FILTERS.map(o => <option key={o.value} value={o.value}>{o.label} ({cnt(o.value)})</option>)}</select></label>
+        <label className="k-field"><span className="k-label">ترتيب حسب</span><select className="ep-select" value={sort} onChange={e => setSort(e.target.value)}>{[...PX_SORTS, { value: 'mo', label: 'الزخم' }, { value: 'val', label: 'السيولة' }, { value: 'rk', label: 'القوة النسبية' }].map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
+      </div>
+      <Caption>{sorted.length} سهم · {SH_FILTERS.find(o => o.value === flt)?.label}</Caption>
+    </div>
     {sorted.length === 0 && <Callout title="لا أسهم" tone="note">لا يوجد سهم في قائمتك بهذا التصنيف.</Callout>}
     <div className="ep-list">{sorted.map(s => {
       const m = momentum(s); const x = byT[s.t]; const tg = shTags(x);

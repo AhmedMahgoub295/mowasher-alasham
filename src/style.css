@@ -275,3 +275,23 @@ body { background: radial-gradient(1200px 380px at 50% -120px, rgb(59 91 219 / .
 .ep-hero .ep-theme { background: rgb(255 255 255 / .14); border-color: rgb(255 255 255 / .35); color: #fff; backdrop-filter: blur(4px); }
 .ep-hero .ep-clock { background: rgb(10 18 52 / .55); backdrop-filter: blur(6px); box-shadow: none; border: 1px solid rgb(255 255 255 / .18); }
 @media (prefers-reduced-motion: reduce) { .ep-hero-img { animation: none; } .ep-hero-bg { transition: none; } }
+
+/* Compact Sharia list controls, accessible native selects instead of chip clouds. */
+.ep-sh-controls { background: var(--ep-card); border: 1px solid var(--ds-hairline); border-radius: 18px; padding: 16px; display: grid; gap: 12px; }
+.ep-sh-controls-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
+.ep-sh-reset { font: inherit; font-size: 12px; border: 0; background: none; color: var(--ep-acc); padding: 5px 0; cursor: pointer; }
+.ep-sh-reset:disabled { opacity: .4; cursor: default; }
+.ep-sh-controls-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ep-sh-controls .k-field { min-width: 0; gap: 6px; }
+.ep-sh-controls .ep-select { font-size: 13px; min-height: 48px; background: var(--ds-page); }
+@media (max-width: 360px) { .ep-sh-controls-grid { grid-template-columns: 1fr; } }
+
+/* Navy, cyan and indigo palette matched to the original chart illustration. */
+:root { --ds-page: #f1f6fa; --ds-ink: #10243c; --ds-ink-2: #526980; --ds-hairline: #dce7ef; --ds-muted: #e8f1f6; --ep-acc: #176d9e; --ep-acc2: #5b58ba; --ep-chip: #e6f0f8; }
+:root[data-ep="dark"] { --ds-page: #0a1425; --ds-ink: #e6f4fb; --ds-ink-2: #9db7cc; --ds-hairline: rgb(140 190 220 / .17); --ds-muted: #14263d; --ep-card: #101f35; --ep-acc: #6acde2; --ep-acc2: #a7a3ed; --ep-chip: #1b304a; }
+:root[data-ep="dark"] body, :root[data-ep="dark"] { background: var(--ds-page); }
+:root[data-ep="dark"] .ep-stat, :root[data-ep="dark"] .ep-tabs, :root[data-ep="dark"] .ep-seg button { background: var(--ep-card); }
+.ep-hero-shade { background: linear-gradient(180deg, rgb(6 16 34 / .25), rgb(10 22 49 / .16) 55%, rgb(6 16 34 / .55)); }
+.ep-hero .ep-brand { background: linear-gradient(90deg, #eef8ff, #b7e5ff 55%, #78e5df); -webkit-background-clip: text; background-clip: text; }
+.ep-hero .ep-home::after { background: linear-gradient(90deg, #98a4f2, #63d8dd); }
+.ep-hero .ep-clock { background: rgb(7 23 45 / .62); border-color: rgb(114 211 228 / .22); }
