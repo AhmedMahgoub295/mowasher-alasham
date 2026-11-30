@@ -32,8 +32,7 @@ jobs:
         run: |
           python3 fetch_members.py || echo "::warning::Index members refresh failed, keeping previous"
           python3 fetch_agg.py || echo "::warning::Aggregated labels refresh failed, keeping previous"
-          python3 fetch_sharia.py || echo "::warning::Shariah labels refresh failed, keeping previous"
-          if python3 fetch.py && python3 fetch_extra.py && python3 export.py; then
+          if python3 fetch.py && python3 fetch_extra.py && { python3 fetch_sharia.py || echo "::warning::Shariah labels refresh failed, keeping previous"; } && python3 export.py; then
             echo "Data refreshed"
           else
             echo "::warning::Data refresh failed, deploying the last committed data"

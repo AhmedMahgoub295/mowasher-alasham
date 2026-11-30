@@ -28,10 +28,11 @@ for s in d['stocks']:
     if not o['sec'] and 'sx' not in o and (ext['k'].get(s['name']) or {}).get('sec'): o['sx']=ext['k'][s['name']]['sec']
     fu=(e.get('fund') or {}).get(s['name'])
     if fu: o['f']=fu
-    if s['name'] in {l.split(' ',1)[0] for l in open('sharia_list.txt',encoding='utf-8').read().strip().split('\n')}:
-        mm=ext['m'].get(s['name']); kk=ext['k'].get(s['name'])
-        if mm: o['cm']=1 if mm=='Halal' else 0
-        if ext['k']: o['ck']=1 if kk else 0
+    # Musaffa and Kasheif labels come from direct scrapes (fetch_sharia.py), never from the aggregator copy
+    o.pop('cm',None); o.pop('ck',None)
+    mm=ext['m'].get(s['name'])
+    if mm in ('Halal','Not Halal','Doubtful'): o['cm']={'Halal':1,'Not Halal':0,'Doubtful':2}[mm]
+    if ext['k']: o['ck']=1 if s['name'] in ext['k'] else 0
     stocks.append(o)
 sh=[l.split(' ',1) for l in open('sharia_list.txt',encoding='utf-8').read().strip().split('\n')]
 sh_out=[]

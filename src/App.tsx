@@ -121,7 +121,7 @@ function shMatch(x: any, f: string) {
 }
 function shTags(x: any): { t: string; c?: string }[] {
   const o: { t: string; c?: string }[] = [];
-  o.push(x.m ? { t: 'مصفى: ' + (x.m === 'Halal' ? 'متوافق' : x.m === 'Not Halal' ? 'غير متوافق' : x.m), c: x.m === 'Halal' ? 'ok' : 'no' } : { t: 'مصفى: لا بيانات' });
+  o.push(x.m ? { t: 'مصفى: ' + (x.m === 'Halal' ? 'متوافق' : x.m === 'Not Halal' ? 'غير متوافق' : x.m === 'Doubtful' ? 'مشكوك فيه' : x.m === 'Not Covered' ? 'غير مغطى' : x.m), c: x.m === 'Halal' ? 'ok' : 'no' } : { t: 'مصفى: لا بيانات' });
   o.push(shKas(x) ? { t: 'كاشف: متوافق', c: 'ok' } : { t: 'كاشف: غير مدرج في المتوافق' });
   if (x.k?.grade) o.push({ t: x.k.grade, c: 'ok' });
   if (x.k && x.k.pur !== undefined) o.push({ t: 'تطهير ' + num(x.k.pur, 2) + '%' });

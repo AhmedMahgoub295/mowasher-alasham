@@ -74,7 +74,7 @@ export function sma(arr: number[], n: number) {
 export const secOf = (s: Stock) => (s.sec && SEC[s.sec] ? SEC[s.sec].ar : s.sx || 'غير مصنف');
 export function verdict(s: Stock): { k: 'ok' | 'no' | 'mix' | 'na'; l: string; d: string } {
   const v = [s.cm, s.ck].filter((x: any) => x !== undefined);
-  const d = `مصفى: ${s.cm === undefined ? 'لا بيانات' : s.cm ? 'متوافق' : 'غير متوافق'} · كاشف: ${s.ck === undefined ? 'لا بيانات' : s.ck ? 'متوافق' : 'غير مدرج'}`;
+  const d = `مصفى: ${s.cm === undefined ? 'لا بيانات' : s.cm === 1 ? 'متوافق' : s.cm === 2 ? 'مشكوك فيه' : 'غير متوافق'} · كاشف: ${s.ck === undefined ? 'لا بيانات' : s.ck ? 'متوافق' : 'غير مدرج'}`;
   if (!v.length) return { k: 'na', l: 'بدون تصنيف', d };
   if (v.every((x: any) => x === 1)) return { k: 'ok', l: 'متوافق', d };
   if (v.every((x: any) => x === 0)) return { k: 'no', l: 'غير متوافق', d };

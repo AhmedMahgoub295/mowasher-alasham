@@ -1,6 +1,6 @@
 # Third-party Shariah screening labels for the user's own list (attribution only, not our ruling).
 # Sources: kasheif.com (public lists) and musaffa.com (public stock pages). Usage: python3 fetch_sharia.py
-import json,re,html,time,urllib.request
+import json,re,html,time,urllib.request,urllib.error
 UA={"User-Agent":"Mozilla/5.0"}
 def get(u):
     for _ in range(2):
@@ -39,13 +39,31 @@ for key,q in (('egx33',"indexIds=5&pure=False&semiPure=False"),('naskh',"indexId
 print('kasheif halal',n_all,'total',len(K))
 tickers=[l.split(' ',1)[0] for l in open('sharia_list.txt',encoding='utf-8').read().strip().split('\n')]
 M={}
-for t in tickers:
+import concurrent.futures as cf
+allt=set(tickers)
+try:
+    allt|={x['name'] for x in json.load(open('data.json'))['stocks'] if re.fullmatch(r'[A-Z]{3,6}',x['name'])}
+except Exception as e: print('no data.json, only list tickers',e)
+def one(t):
+    for _ in range(2):
+        try:
+            h=urllib.request.urlopen(urllib.request.Request("https://musaffa.com/stock/%s.CA/"%t,headers=UA),timeout=25).read().decode('utf-8','ignore')
+            m=re.search(r'is classified as ([A-Z ]+?) by Musaffa',h)
+            return t,(m.group(1).strip().title() if m else None)
+        except urllib.error.HTTPError as e:
+            if e.code==404: return t,None
+        except Exception: pass
+        time.sleep(1.5)
+    return t,None
+with cf.ThreadPoolExecutor(6) as ex:
+    for t,v in ex.map(one,sorted(allt)):
+        if v: M[t]=v
+import os
+if os.path.exists('sharia_ext.json'):
     try:
-        h=get("https://musaffa.com/stock/%s.CA/"%t)
-        m=re.search(r'is classified as ([A-Z ]+?) by Musaffa',h)
-        if m: M[t]=m.group(1).strip().title()
-    except Exception as e: print('musaffa fail',t,e)
-    time.sleep(1.0)
+        prev=json.load(open('sharia_ext.json',encoding='utf-8')).get('m',{})
+        for t,v in prev.items(): M.setdefault(t,v)
+    except Exception: pass
 print('musaffa',len(M))
 if len(K)>=20 or len(M)>=20:
     json.dump({'k':K,'m':M},open('sharia_ext.json','w',encoding='utf-8'),ensure_ascii=False)
