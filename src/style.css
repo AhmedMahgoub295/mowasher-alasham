@@ -240,7 +240,8 @@ body { background: radial-gradient(1200px 380px at 50% -120px, rgb(59 91 219 / .
 .ep-home { display: block; cursor: pointer; background: none; border: 0; padding: 0; margin: 0; color: inherit; text-align: start; } .ep-home:focus-visible { outline: 2px solid var(--ep-acc); outline-offset: 3px; border-radius: 6px; }
 
 /* 3D background + distinctive landing */
-.ep-bg3d { position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+.ep-bars { height: 130px; margin: 0 0 6px; display: flex; justify-content: center; overflow: hidden; border-radius: 16px; background: linear-gradient(180deg, rgb(59 91 219 / .07), transparent); }
+.ep-bg3d { display: block; pointer-events: none; max-width: 100%; }
 #root { position: relative; z-index: 1; }
 .file-card { position: relative; z-index: 1; }
 .ep-clock { background: linear-gradient(135deg, #14214d 0%, #3b2f8f 60%, #5b3fd1 100%); border: 0; box-shadow: 0 8px 24px rgb(59 47 143 / .35); color: #f4f6ff; }
