@@ -16,16 +16,22 @@ function Hero({ children }: { children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current!; let raf = 0; let nx = 0, ny = 0, mx = 50, my = 50;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let inView = true;
+    const sync = () => el.classList.toggle('ep-hero-paused', document.hidden || !inView || motion.matches);
+    const observer = new IntersectionObserver(entries => { inView = entries[0].isIntersecting; sync(); });
+    observer.observe(el); document.addEventListener('visibilitychange', sync); motion.addEventListener('change', sync); sync();
     const on = (e: PointerEvent | TouchEvent) => {
+      if (motion.matches || document.hidden || !inView) return;
       const p: any = 'touches' in e ? e.touches[0] : e; if (!p) return; const r = el.getBoundingClientRect();
       nx = Math.max(-1, Math.min(1, ((p.clientX - r.left) / r.width - 0.5) * 2)); ny = Math.max(-1, Math.min(1, ((p.clientY - r.top) / r.height - 0.5) * 2));
       mx = ((p.clientX - r.left) / r.width) * 100; my = ((p.clientY - r.top) / r.height) * 100;
       if (!raf) raf = requestAnimationFrame(() => { raf = 0; el.style.setProperty('--px', String(nx)); el.style.setProperty('--py', String(ny)); el.style.setProperty('--mx', mx + '%'); el.style.setProperty('--my', my + '%'); });
     };
     window.addEventListener('pointermove', on as any, { passive: true }); window.addEventListener('touchmove', on as any, { passive: true });
-    return () => { window.removeEventListener('pointermove', on as any); window.removeEventListener('touchmove', on as any); if (raf) cancelAnimationFrame(raf); };
+    return () => { observer.disconnect(); document.removeEventListener('visibilitychange', sync); motion.removeEventListener('change', sync); window.removeEventListener('pointermove', on as any); window.removeEventListener('touchmove', on as any); if (raf) cancelAnimationFrame(raf); };
   }, []);
-  return <div className="ep-hero" ref={ref}><div className="ep-hero-bg"><div className="ep-hero-img" style={{ backgroundImage: `url(${heroUrl})` }} /></div><div className="ep-hero-shade" /><div className="ep-hero-spot" /><div className="ep-hero-in">{children}</div></div>;
+  return <div className="ep-hero" ref={ref}><div className="ep-hero-bg"><div className="ep-hero-img" style={{ backgroundImage: `url(${heroUrl})` }} /></div><div className="ep-hero-candles" aria-hidden="true">{[42, 66, 38, 85, 54, 76, 44, 92, 58, 70].map((h, i) => <span key={i} className={'ep-live-candle ' + (i % 3 === 1 ? 'coral' : '')} style={{ left: (3 + i * 4.2) + '%', top: (62 - h * .36) + '%', height: h + 'px', animationDelay: (-i * .63) + 's', animationDuration: (4.6 + (i % 4) * .7) + 's' }} />)}</div><div className="ep-hero-shade" /><div className="ep-hero-spot" /><div className="ep-hero-in">{children}</div></div>;
 }
 
 function Verdict({ s, full }: { s: Stock; full?: boolean }) {

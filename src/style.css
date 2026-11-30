@@ -353,3 +353,12 @@ body { background: radial-gradient(1200px 380px at 50% -120px, rgb(59 91 219 / .
 .k-compact-choice .ep-select { min-height: 46px; font-size: 13px; }
 .ep-fold > .k-callout { margin-top: 8px; }
 @media(max-width: 360px) { .ep-control-pair { grid-template-columns: 1fr; } }
+
+/* Decorative candles: ten composited elements, no live-price claim or rendering loop. */
+.ep-hero-candles { position: absolute; inset: 0; z-index: -2; pointer-events: none; overflow: hidden; opacity: .54; }
+.ep-live-candle { position: absolute; width: 8px; border: 1px solid rgb(144 244 246 / .8); background: linear-gradient(90deg, rgb(41 165 187 / .3), rgb(100 223 228 / .7)); box-shadow: 0 0 9px rgb(64 204 232 / .2); transform-origin: center; animation: ep-candle-drift 5s ease-in-out infinite alternate; }
+.ep-live-candle::before { content: ''; position: absolute; width: 1px; height: calc(100% + 22px); background: rgb(144 244 246 / .75); top: -11px; left: 3px; }
+.ep-live-candle.coral { border-color: rgb(238 166 159 / .75); background: linear-gradient(90deg, rgb(177 97 117 / .25), rgb(217 143 153 / .65)); }
+@keyframes ep-candle-drift { from { transform: translate3d(0, 9px, 0) scaleY(.7); opacity: .4; } to { transform: translate3d(0, -9px, 0) scaleY(1.12); opacity: .85; } }
+.ep-hero-paused .ep-live-candle, .ep-hero-paused .ep-hero-img { animation-play-state: paused; }
+@media(prefers-reduced-motion: reduce) { .ep-live-candle { animation: none; opacity: .45; } }
