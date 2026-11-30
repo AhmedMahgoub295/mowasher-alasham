@@ -54,9 +54,9 @@ function StockRow({ s, extra }: { s: Stock; extra?: React.ReactNode }) {
   </div>;
 }
 
-function StockResults({ rows, children }: { rows: Stock[]; children: React.ReactNode }) {
+function StockResults({ rows, children, complianceOnly = false }: { rows: Stock[]; children: React.ReactNode; complianceOnly?: boolean }) {
   const { open } = useContext(Ctx);
-  return <Results rows={rows} open={open} star={s => <Star t={s.t} />} verdict={s => <Verdict s={s} />}>{children}</Results>;
+  return <Results complianceOnly={complianceOnly} rows={rows} open={open} star={s => <Star t={s.t} />} verdict={s => <Verdict s={s} />}>{children}</Results>;
 }
 
 function Stat({ label, value, sub, d, onClick }: { label: string; value: string; sub?: string; d?: string; onClick?: () => void }) {
@@ -179,7 +179,7 @@ function Sharia() {
       <Caption>{sorted.length} سهم · {SH_FILTERS.find(o => o.value === flt)?.label}</Caption>
     </div>
     {sorted.length === 0 && <Callout title="لا أسهم" tone="note">لا يوجد سهم في قائمتك بهذا التصنيف.</Callout>}
-    <StockResults rows={sorted}>    <div className="ep-list">{sorted.map(s => {
+    <StockResults complianceOnly rows={sorted}>    <div className="ep-list">{sorted.map(s => {
       const m = momentum(s); const x = byT[s.t]; const tg = shTags(x);
       return <StockRow key={s.t} s={s} extra={<>
         <span className="ep-tags">{tg.map(q => <span key={q.t} className={'ep-tag ' + (q.c || '')}>{q.t}</span>)}</span>
