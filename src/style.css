@@ -231,3 +231,9 @@ body { background: radial-gradient(1200px 380px at 50% -120px, rgb(59 91 219 / .
 :root[data-ep="dark"] .ep-input { background: var(--ep-card); }
 .ep-input { background: var(--ep-card); }
 .ep-stat-btn { font: inherit; color: inherit; text-align: start; cursor: pointer; align-items: flex-start; } .ep-stat-btn:active { transform: scale(.98); } .ep-stat-btn .ep-stat-l { color: var(--ep-acc); font-weight: 600; }
+
+.ep-scr-sel { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ep-select { font: inherit; min-height: 44px; padding: 0 10px; border: 1px solid var(--ds-hairline); border-radius: 12px; background: var(--ep-card); color: var(--ds-ink); width: 100%; }
+.ep-scr-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ep-reset { width: auto; margin: 0; min-height: 36px; font-size: 13px; }
+@media (max-width: 340px) { .ep-scr-sel { grid-template-columns: 1fr; } }
