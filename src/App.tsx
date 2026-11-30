@@ -119,7 +119,7 @@ function Watch({ list, add }: { list: string[]; add: (ts: string[]) => void }) {
   if (!items.length) return <>
     <Callout title="قائمة المتابعة فارغة" tone="note">ابحث عن سهم من الشريط في الأعلى واضغط النجمة، أو اضغط النجمة بجانب أي سهم في الموقع. القائمة تُحفظ على هذا المتصفح فقط.</Callout>
     <div className="ep-actions">
-      <button type="button" className="ep-btn" onClick={() => add(SHARIA.filter(x => BY[x.t]).map(x => x.t))}>إضافة كل قائمة الشريعة ({SHARIA.filter(x => BY[x.t]).length})</button>
+      <button type="button" className="ep-btn" onClick={() => add(SHARIA.filter(x => BY[x.t]).map(x => x.t))}>إضافة كل أسهم الشريعة ({SHARIA.filter(x => BY[x.t]).length})</button>
       <button type="button" className="ep-btn" onClick={() => add([...STOCKS].sort((a, b) => (b.val || 0) - (a.val || 0)).slice(0, 10).map(s => s.t))}>إضافة أكثر 10 أسهم تداولاً</button>
     </div></>;
   return <>
@@ -266,7 +266,7 @@ function News({ watch }: { watch: string[] }) {
   const shown = more ? list : list.slice(0, 20);
   return <>
     <div className="ep-control-pair">    <ChoiceRow label="النوع" value={cat} onChange={v => { setCat(v); setMore(false); }} options={CATS.map(c => ({ value: c, label: c }))} />
-    <ChoiceRow label="النطاق" value={scope} onChange={v => { setScope(v); setMore(false); }} options={[{ value: 'all', label: 'كل الشركات' }, { value: 'watch', label: 'قائمة المتابعة' }, { value: 'sh', label: 'قائمة الشريعة' }]} /></div>
+    <ChoiceRow label="النطاق" value={scope} onChange={v => { setScope(v); setMore(false); }} options={[{ value: 'all', label: 'كل الشركات' }, { value: 'watch', label: 'قائمة المتابعة' }, { value: 'sh', label: 'أسهم الشريعة' }]} /></div>
     <Caption>{list.length} خبر وإفصاح من آخر أيام. إفصاحات البورصة المصرية وأخبار الشركات عبر marketmakerseg.com، والرابط يفتح الخبر الأصلي عندهم.</Caption>
     <div className="ep-list">{shown.map(n => <NewsItem key={n.u} n={n} />)}</div>
     {list.length > 20 && !more && <button type="button" className="ep-more" onClick={() => setMore(true)}>عرض الكل ({list.length})</button>}
@@ -319,8 +319,8 @@ function Screener({ watch }: { watch: string[] }) {
   const active = Object.values(bounds).filter(b => b.min || b.max).length + fs.length + (scope !== 'all' ? 1 : 0) + (liq !== 'on' ? 1 : 0) + (sec !== 'all' ? 1 : 0) + (shf !== 'all' ? 1 : 0);
   return <>
     <details className="ep-fold ep-tech-filters"><summary>الشروط الفنية <span className="ep-filter-count">{fs.length ? `${fs.length} محدد` : 'بدون شروط'}</span></summary><Caption>يمكن اختيار أكثر من شرط، والنتيجة تطابقها كلها.</Caption><div className="ep-tech-checks">{FILTERS.map(f => <label key={f.value}><input type="checkbox" checked={fs.includes(f.value)} onChange={() => toggle(f.value)} />{f.label}</label>)}</div></details>
-    <details className="ep-fold ep-scope-filter"><summary>نطاق البحث <span className="ep-filter-count">{scope === 'all' ? 'كل السوق' : scope === 'sh' ? 'قائمة الشريعة' : scope === 'watch' ? 'قائمة المتابعة' : scope.replace('EWI','')}</span></summary>
-      <label className="k-field"><span className="k-label">النطاق</span><select className="ep-select" value={scope} onChange={e => { setScope(e.target.value); setMore(false); }}>{[{ value: 'all', label: 'كل السوق' }, { value: 'sh', label: 'قائمة الشريعة' }, { value: 'watch', label: 'قائمة المتابعة' }, { value: 'EGX30', label: 'EGX30' }, { value: 'EGX70EWI', label: 'EGX70' }, { value: 'EGX100EWI', label: 'EGX100' }].map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label></details>
+    <details className="ep-fold ep-scope-filter"><summary>نطاق البحث <span className="ep-filter-count">{scope === 'all' ? 'كل السوق' : scope === 'sh' ? 'أسهم الشريعة' : scope === 'watch' ? 'قائمة المتابعة' : scope.replace('EWI','')}</span></summary>
+      <label className="k-field"><span className="k-label">النطاق</span><select className="ep-select" value={scope} onChange={e => { setScope(e.target.value); setMore(false); }}>{[{ value: 'all', label: 'كل السوق' }, { value: 'sh', label: 'أسهم الشريعة' }, { value: 'watch', label: 'قائمة المتابعة' }, { value: 'EGX30', label: 'EGX30' }, { value: 'EGX70EWI', label: 'EGX70' }, { value: 'EGX100EWI', label: 'EGX100' }].map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label></details>
     <div className="ep-scr-sel">
 
       <label className="k-field"><span className="k-label">القطاع</span><select className="ep-select" value={sec} onChange={e => { setSec(e.target.value); setMore(false); }}><option value="all">كل القطاعات</option>{secs.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
@@ -545,7 +545,7 @@ function Paragraph2({ s, pos }: { s: Stock; pos: number | null }) {
   return <p className="ep-para">{nameOf(s)} (<bdi>{s.t}</bdi>) سهم في قطاع {sec}، آخر سعر <bdi>{price(s.c)}</bdi> جنيه ({pct(s.ch)} اليوم).{s.p1m !== undefined ? ` خلال شهر ${s.p1m >= 0 ? 'ارتفع' : 'انخفض'} ${Math.abs(s.p1m).toFixed(1)}% مقابل ${pct(META.indices[0].perf1M)} لمؤشر EGX30.` : ''}{pos !== null ? ` يتداول عند ${pos}% من نطاق 52 أسبوع (${num(s.l52)} إلى ${num(s.h52)}).` : ''}{s.rsi ? ` مؤشر RSI ${num(s.rsi, 1)}.` : ''} وصف آلي من بيانات السوق، وليس توصية.</p>;
 }
 
-const TABS = [{ v: 'market', l: 'السوق' }, { v: 'watch', l: 'قائمة المتابعة' }, { v: 'sharia', l: 'قائمة الشريعة' }, { v: 'sectors', l: 'القطاعات' }, { v: 'news', l: 'الأخبار' }, { v: 'screener', l: 'الفاحص' }];
+const TABS = [{ v: 'market', l: 'السوق' }, { v: 'watch', l: 'قائمة المتابعة' }, { v: 'sharia', l: 'أسهم الشريعة' }, { v: 'sectors', l: 'القطاعات' }, { v: 'news', l: 'الأخبار' }, { v: 'screener', l: 'الفاحص' }];
 
 function Tape({ watch }: { watch: string[] }) {
   const { open } = useContext(Ctx);
@@ -602,7 +602,7 @@ function Fin({ watch }: { watch: string[] }) {
   const rows = more ? withVal : withVal.slice(0, 15);
   const med = (k: (s: any) => any) => { const v = pool.map(k).filter(x => x !== undefined && x !== null && !isNaN(x)).sort((a: number, b: number) => a - b); return v.length ? v[Math.floor(v.length / 2)] : undefined; };
   return <>
-    <div className="ep-control-pair">    <ChoiceRow label="النطاق" value={scope} onChange={v => { setScope(v); setMore(false); }} options={[{ value: 'sharia', label: 'قائمة الشريعة' }, { value: 'watch', label: 'قائمة المتابعة' }, { value: 'all', label: 'كل السوق' }]} />
+    <div className="ep-control-pair">    <ChoiceRow label="النطاق" value={scope} onChange={v => { setScope(v); setMore(false); }} options={[{ value: 'sharia', label: 'أسهم الشريعة' }, { value: 'watch', label: 'قائمة المتابعة' }, { value: 'all', label: 'كل السوق' }]} />
     <ChoiceRow label="الترتيب" value={sort} onChange={v => { setSort(v); setMore(false); }} options={Object.entries(FIN_SORTS).map(([k, x]) => ({ value: k, label: x.l }))} /></div>
     <div className="ep-grid3">
       <Stat label="وسيط P/E" value={num(med(s => (s.pe > 0 ? s.pe : undefined)), 1)} />
