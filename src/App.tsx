@@ -65,7 +65,7 @@ function Market() {
     </div>
     <div className="ep-breadth" aria-label="اتساع السوق"><span className="up" style={{ flex: up }} /><span className="flat" style={{ flex: flat || 0.0001 }} /><span className="down" style={{ flex: down }} /></div>
     <div className="ep-breadth-l"><bdi className="up">{up} صاعد</bdi><bdi>{flat} ثابت</bdi><bdi className="down">{down} هابط</bdi></div>
-    <Caption>أداء شهر: <bdi dir="ltr">EGX30 {pct(META.indices[0].perf1M)}</bdi>، <bdi dir="ltr">EGX70 {pct(META.indices[1].perf1M)}</bdi>، <bdi dir="ltr">EGX100 {pct(META.indices[2].perf1M)}</bdi>. قيمة التداول <bdi dir="ltr">{big(totalVal)}</bdi> جنيه.</Caption>
+    <Caption>أداء شهر: <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX30 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[0].perf1M)}</span></span>، <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX70 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[1].perf1M)}</span></span>، <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX100 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[2].perf1M)}</span></span>. قيمة التداول <bdi dir="ltr">{big(totalVal)}</bdi> جنيه.</Caption>
     <div className="ep-seg" role="tablist">{Object.entries(lists).map(([k, v]) => <button type="button" key={k} role="tab" aria-selected={lst === k} className={lst === k ? 'on' : ''} onClick={() => setLst(k)}>{v.label}</button>)}</div>
     <div className="ep-list">{cur.rows.slice(0, 5).map(s => <StockRow key={s.t} s={s} extra={cur.ex(s)} />)}</div>
     <details className="ep-fold"><summary>عرض المزيد من {cur.label}</summary>
