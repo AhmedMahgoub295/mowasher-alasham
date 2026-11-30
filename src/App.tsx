@@ -1,0 +1,460 @@
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Callout, Caption, Closing, Facts, FileCard, Group, ChoiceRow, TextField, TextLink, useLocalState } from './kit';
+import { BY, META, NEWS, SECTORS, SHARIA, STOCKS, big, dir, isSharia, momentum, momentumLabel, nameOf, norm, num, pct, pivots, price, sectorAr, sectorInfo, sma, tags } from './lib';
+
+type Stock = any;
+const Ctx = createContext<{ open: (t: string) => void; has: (t: string) => boolean; toggle: (t: string) => void }>({ open: () => {}, has: () => false, toggle: () => {} });
+
+function Star({ t }: { t: string }) {
+  const { has, toggle } = useContext(Ctx); const on = has(t);
+  return <button type="button" className={'ep-star' + (on ? ' on' : '')} aria-pressed={on} aria-label={on ? `إزالة ${t} من المتابعة` : `إضافة ${t} للمتابعة`} onClick={() => toggle(t)}>{on ? '★' : '☆'}</button>;
+}
+
+function StockRow({ s, extra }: { s: Stock; extra?: React.ReactNode }) {
+  const { open } = useContext(Ctx);
+  return <div className="ep-row">
+    <button type="button" className="ep-row-open" onClick={() => open(s.t)}>
+      <span className="ep-row-main">
+        <span className="ep-name">{nameOf(s)}</span>
+        <span className="ep-meta"><bdi className="ep-code">{s.t}</bdi><span>{sectorAr(s.sec)}</span>{isSharia(s.t) && <span className="ep-sh">قائمتك</span>}</span>
+        {extra}
+      </span>
+      <span className="ep-row-num"><bdi className="ep-price">{price(s.c)}</bdi><bdi className={'ep-chg ' + dir(s.ch)}>{pct(s.ch)}</bdi></span>
+    </button>
+    <Star t={s.t} />
+  </div>;
+}
+
+function Stat({ label, value, sub, d }: { label: string; value: string; sub?: string; d?: string }) {
+  return <div className="ep-stat"><span className="ep-stat-l">{label}</span><bdi className="ep-stat-v">{value}</bdi>{sub && <bdi className={'ep-stat-s ' + (d || '')}>{sub}</bdi>}</div>;
+}
+
+function membersOf(code: string) { return STOCKS.filter(s => s.sec === code); }
+
+function Heatmap() {
+  const { open } = useContext(Ctx);
+  const top = [...STOCKS].sort((a, b) => (b.val || 0) - (a.val || 0)).slice(0, 36);
+  return <div className="ep-heat">{top.map(s => {
+    const a = Math.min(0.9, 0.18 + Math.abs(s.ch) / 6);
+    const bg = s.ch > 0.005 ? `rgba(23,138,91,${a})` : s.ch < -0.005 ? `rgba(237,49,62,${a})` : 'rgba(150,150,150,0.25)';
+    return <button type="button" key={s.t} className="ep-tile" style={{ background: bg }} onClick={() => open(s.t)} aria-label={`${nameOf(s)} ${s.t} ${pct(s.ch)}`}><bdi className="ep-tile-t">{s.t}</bdi><bdi className="ep-tile-c">{pct(s.ch)}</bdi></button>;
+  })}</div>;
+}
+
+function Market() {
+  const liquid = STOCKS.filter(s => (s.val || 0) >= 1e6);
+  const up = STOCKS.filter(s => s.ch > 0).length, down = STOCKS.filter(s => s.ch < 0).length, flat = STOCKS.length - up - down;
+  const byVal = [...STOCKS].sort((a, b) => (b.val || 0) - (a.val || 0)).slice(0, 8);
+  const gain = [...liquid].sort((a, b) => b.ch - a.ch).slice(0, 8);
+  const lose = [...liquid].sort((a, b) => a.ch - b.ch).slice(0, 8);
+  const rsl = liquid.filter(s => s.rk !== undefined).sort((a, b) => b.rk - a.rk || b.val - a.val).slice(0, 8);
+  const totalVal = STOCKS.reduce((a, s) => a + (s.val || 0), 0);
+  const secs = [...SECTORS].filter(x => x.chg !== undefined).sort((a, b) => b.chg - a.chg);
+  const maxAbs = Math.max(...secs.map(x => Math.abs(x.chg)), 1);
+  const [lst, setLst] = useState('val');
+  const lists: Record<string, { label: string; rows: any[]; ex: (s: any) => React.ReactNode }> = {
+    val: { label: 'الأكثر تداولاً', rows: byVal, ex: s => <span className="ep-sub">قيمة التداول {big(s.val)} جنيه</span> },
+    up: { label: 'الأعلى ارتفاعاً', rows: gain, ex: s => <span className="ep-sub">قيمة التداول {big(s.val)} جنيه</span> },
+    down: { label: 'الأعلى انخفاضاً', rows: lose, ex: s => <span className="ep-sub">قيمة التداول {big(s.val)} جنيه</span> },
+    rs: { label: 'القوة النسبية', rows: rsl, ex: s => <span className="ep-sub">ترتيب القوة <bdi>{s.rk}</bdi> من 100 · أداء شهر <bdi>{pct(s.p1m)}</bdi></span> },
+  };
+  const cur = lists[lst];
+  return <>
+    <div className="ep-grid3">
+      {META.indices.map((i: any) => <Stat key={i.name} label={i.name === 'EGX30' ? 'EGX30' : i.name === 'EGX70EWI' ? 'EGX70' : 'EGX100'} value={num(i.close, 0)} sub={pct(i.change)} d={dir(i.change)} />)}
+    </div>
+    <div className="ep-breadth" aria-label="اتساع السوق"><span className="up" style={{ flex: up }} /><span className="flat" style={{ flex: flat || 0.0001 }} /><span className="down" style={{ flex: down }} /></div>
+    <div className="ep-breadth-l"><bdi className="up">{up} صاعد</bdi><bdi>{flat} ثابت</bdi><bdi className="down">{down} هابط</bdi></div>
+    <Caption>أداء شهر: <bdi dir="ltr">EGX30 {pct(META.indices[0].perf1M)}</bdi>، <bdi dir="ltr">EGX70 {pct(META.indices[1].perf1M)}</bdi>، <bdi dir="ltr">EGX100 {pct(META.indices[2].perf1M)}</bdi>. قيمة التداول <bdi dir="ltr">{big(totalVal)}</bdi> جنيه.</Caption>
+    <div className="ep-seg" role="tablist">{Object.entries(lists).map(([k, v]) => <button type="button" key={k} role="tab" aria-selected={lst === k} className={lst === k ? 'on' : ''} onClick={() => setLst(k)}>{v.label}</button>)}</div>
+    <div className="ep-list">{cur.rows.slice(0, 5).map(s => <StockRow key={s.t} s={s} extra={cur.ex(s)} />)}</div>
+    <details className="ep-fold"><summary>عرض المزيد من {cur.label}</summary>
+      <div className="ep-list">{cur.rows.slice(5, 8).map(s => <StockRow key={s.t} s={s} extra={cur.ex(s)} />)}</div></details>
+    <details className="ep-fold"><summary>الخريطة الحرارية لأكبر 36 سهماً</summary><Caption>اللون يعبر عن نسبة التغير اليوم.</Caption><Heatmap /></details>
+    <details className="ep-fold"><summary>أداء القطاعات اليوم</summary><div className="ep-secs">{secs.map(x => <div key={x.code} className="ep-sec">
+      <div className="ep-sec-h"><span>{x.ar}</span><bdi className={dir(x.chg)}>{pct(x.chg)}</bdi></div>
+      <div className="ep-sec-bar"><span className={dir(x.chg)} style={{ width: Math.max(4, (Math.abs(x.chg) / maxAbs) * 100) + '%' }} /></div>
+    </div>)}</div><Caption>تفاصيل كل قطاع وأسهمه في تبويب القطاعات.</Caption></details>
+  </>;
+}
+
+function Watch({ list, add }: { list: string[]; add: (ts: string[]) => void }) {
+  const items = list.map(t => BY[t]).filter(Boolean);
+  const avg = items.length ? items.reduce((a, s) => a + s.ch, 0) / items.length : 0;
+  const [sort, setSort] = useState('add');
+  const rows = sort === 'ch' ? [...items].sort((a, b) => b.ch - a.ch) : sort === 'mo' ? [...items].sort((a, b) => momentum(b) - momentum(a)) : items;
+  if (!items.length) return <>
+    <Callout title="قائمة المتابعة فارغة" tone="note">ابحث عن سهم من الشريط في الأعلى واضغط النجمة، أو اضغط النجمة بجانب أي سهم في الموقع. القائمة تُحفظ على هذا المتصفح فقط.</Callout>
+    <div className="ep-actions">
+      <button type="button" className="ep-btn" onClick={() => add(SHARIA.filter(x => BY[x.t]).map(x => x.t))}>إضافة كل قائمة الشريعة ({SHARIA.filter(x => BY[x.t]).length})</button>
+      <button type="button" className="ep-btn" onClick={() => add([...STOCKS].sort((a, b) => (b.val || 0) - (a.val || 0)).slice(0, 10).map(s => s.t))}>إضافة أكثر 10 أسهم تداولاً</button>
+    </div></>;
+  return <>
+    <div className="ep-grid3"><Stat label="أسهم المتابعة" value={String(items.length)} /><Stat label="متوسط التغير" value={pct(avg)} d={dir(avg)} /><Stat label="صاعد / هابط" value={items.filter(s => s.ch > 0).length + ' / ' + items.filter(s => s.ch < 0).length} /></div>
+    <ChoiceRow label="الترتيب" value={sort} onChange={setSort} options={[{ value: 'add', label: 'ترتيب الإضافة' }, { value: 'ch', label: 'التغير' }, { value: 'mo', label: 'الزخم' }]} />
+    <div className="ep-list">{rows.map(s => { const m = momentum(s); return <StockRow key={s.t} s={s} extra={<span className="ep-sub">زخم {m}/100 ({momentumLabel(m)}) · RSI <bdi>{num(s.rsi, 0)}</bdi></span>} />; })}</div>
+    <Caption>اضغط النجمة بجانب السهم لإزالته. القائمة محفوظة على هذا المتصفح فقط ولا تُرسل لأحد.</Caption>
+  </>;
+}
+
+function Sharia() {
+  const [sort, setSort] = useState('ch');
+  const rows = SHARIA.map(x => ({ x, s: BY[x.t] }));
+  const found = rows.filter(r => r.s).map(r => r.s);
+  const missing = rows.filter(r => !r.s);
+  const sorted = [...found].sort((a, b) => sort === 'ch' ? b.ch - a.ch : sort === 'mo' ? momentum(b) - momentum(a) : sort === 'val' ? (b.val || 0) - (a.val || 0) : (b.rk || 0) - (a.rk || 0));
+  const up = found.filter(s => s.ch > 0).length, down = found.filter(s => s.ch < 0).length;
+  const avg = found.reduce((a, s) => a + s.ch, 0) / found.length;
+  return <>
+    <div className="ep-grid3"><Stat label="أسهم قائمتك" value={String(SHARIA.length)} sub={found.length + ' بياناتها متاحة'} /><Stat label="متوسط التغير" value={pct(avg)} d={dir(avg)} /><Stat label="صاعد / هابط" value={up + ' / ' + down} /></div>
+    <Callout title="عن القائمة" tone="note">القائمة هي قائمتك أنت (45 سهماً). الموقع لا يصدر حكماً شرعياً على أي سهم، ولا يضيف أسهماً خارجها.</Callout>
+    <ChoiceRow label="ترتيب القائمة" value={sort} onChange={setSort} options={[{ value: 'ch', label: 'التغير' }, { value: 'mo', label: 'الزخم' }, { value: 'val', label: 'السيولة' }, { value: 'rk', label: 'القوة النسبية' }]} />
+    <div className="ep-list">{sorted.map(s => {
+      const m = momentum(s); const tg = tags(s).slice(0, 3);
+      return <StockRow key={s.t} s={s} extra={<>
+        <span className="ep-sub">زخم {m}/100 ({momentumLabel(m)}) · RSI <bdi>{num(s.rsi, 0)}</bdi> · سيولة {big(s.val)} جنيه</span>
+        {tg.length > 0 && <span className="ep-tags">{tg.map(x => <span key={x} className="ep-tag">{x}</span>)}</span>}
+      </>} />;
+    })}</div>
+    {missing.length > 0 && <Callout title="بدون بيانات" tone="warning">{missing.map(r => `${r.x.ar} (${r.x.t}، ${sectorAr(r.x.sec)})`).join('، ')}: غير موجود في مصدر البيانات اليوم، ربما تغير رمزه أو تم إيقافه.</Callout>}
+  </>;
+}
+
+function Sectors({ openSector }: { openSector: (c: string) => void }) {
+  const [sort, setSort] = useState('chg');
+  const rows = SECTORS.map(x => { const m = membersOf(x.code); return { ...x, n: m.length, up: m.filter(s => s.ch > 0).length, down: m.filter(s => s.ch < 0).length, val: m.reduce((a, s) => a + (s.val || 0), 0) }; })
+    .sort((a, b) => sort === 'chg' ? (b.chg ?? -99) - (a.chg ?? -99) : sort === 'val' ? b.val - a.val : a.ar.localeCompare(b.ar, 'ar'));
+  return <>
+    <Caption>مؤشرات قطاعات EGX الرسمية بحسب آخر جلسة ({META.session}). الأسماء والتصنيف كما في openstockeg.com/sectors. أرقام المؤشرات مأخوذة من تلك الصفحة، وعدد الأسهم والسيولة محسوبة من بيانات هذا الموقع.</Caption>
+    <ChoiceRow label="الترتيب" value={sort} onChange={setSort} options={[{ value: 'chg', label: 'الأفضل أداءً' }, { value: 'val', label: 'السيولة' }, { value: 'name', label: 'الاسم' }]} />
+    <div className="ep-list">{rows.map(x => <button type="button" key={x.code} className="ep-row ep-row-open ep-sec-card" onClick={() => openSector(x.code)}>
+      <span className="ep-row-main"><span className="ep-name">{x.ar}</span><span className="ep-meta"><bdi className="ep-code">{x.code}</bdi><span dir="ltr">{x.en}</span></span>
+        <span className="ep-sub">{x.n} سهم · {x.up} صاعد / {x.down} هابط · سيولة {big(x.val)} جنيه</span></span>
+      <span className="ep-row-num"><bdi className="ep-price">{x.close !== undefined ? num(x.close) : '—'}</bdi><bdi className={'ep-chg ' + dir(x.chg)}>{x.chg !== undefined ? pct(x.chg) : '—'}</bdi></span>
+    </button>)}</div>
+  </>;
+}
+
+function SectorDetail({ code, back }: { code: string; back: () => void }) {
+  const x = sectorInfo(code)!; const m = membersOf(code).sort((a, b) => b.ch - a.ch);
+  const avg = m.length ? m.reduce((a, s) => a + s.ch, 0) / m.length : 0;
+  return <>
+    <button type="button" className="ep-back" onClick={back}>رجوع</button>
+    <h2 className="ep-dt">{x.ar}</h2>
+    <div className="ep-meta"><bdi className="ep-code">{x.code}</bdi><span dir="ltr">{x.en}</span></div>
+    <div className="ep-grid3" style={{ marginTop: 12 }}><Stat label="المؤشر" value={x.close !== undefined ? num(x.close) : '—'} sub={x.chg !== undefined ? pct(x.chg) : undefined} d={dir(x.chg)} /><Stat label="الأسهم" value={String(m.length)} /><Stat label="متوسط تغير الأسهم" value={pct(avg)} d={dir(avg)} /></div>
+    <Group label={`${m.length} سهم`} heading="أسهم القطاع"><div className="ep-list">{m.map(s => <StockRow key={s.t} s={s} extra={<span className="ep-sub">سيولة {big(s.val)} جنيه · RSI <bdi>{num(s.rsi, 0)}</bdi></span>} />)}</div></Group>
+  </>;
+}
+
+const CATS = ['الكل', 'نتائج أعمال', 'توزيعات نقدية', 'جمعيات عمومية', 'إجراءات رأسمالية', 'إفصاحات', 'أخبار الشركات'];
+function NewsItem({ n }: { n: any }) {
+  const { open } = useContext(Ctx); const s = BY[n.t];
+  return <div className="ep-news">
+    <div className="ep-news-top"><span className="ep-tag">{n.cat}</span><bdi className="ep-sub">{n.ts}</bdi></div>
+    <div className="ep-news-t">{n.title}</div>
+    <div className="ep-news-f">
+      {s ? <button type="button" className="ep-chip" onClick={() => open(s.t)}><bdi className="ep-code">{s.t}</bdi><span>{nameOf(s)}</span><span className="ep-sub">{sectorAr(s.sec)}</span></button> : n.t ? <bdi className="ep-code">{n.t}</bdi> : null}
+      <span className="ep-sub">{n.src}</span>
+      <TextLink href={n.u}>فتح الخبر</TextLink>
+    </div>
+  </div>;
+}
+function News({ watch }: { watch: string[] }) {
+  const [cat, setCat] = useState('الكل'); const [scope, setScope] = useState('all'); const [more, setMore] = useState(false);
+  const list = NEWS.filter(n => (cat === 'الكل' || n.cat === cat) && (scope === 'all' || (scope === 'watch' ? watch.includes(n.t) : isSharia(n.t))));
+  const shown = more ? list : list.slice(0, 20);
+  return <>
+    <ChoiceRow label="النوع" value={cat} onChange={v => { setCat(v); setMore(false); }} options={CATS.map(c => ({ value: c, label: c }))} />
+    <ChoiceRow label="النطاق" value={scope} onChange={v => { setScope(v); setMore(false); }} options={[{ value: 'all', label: 'كل الشركات' }, { value: 'watch', label: 'متابعتي' }, { value: 'sh', label: 'قائمة الشريعة' }]} />
+    <Caption>{list.length} خبر وإفصاح من آخر أيام. إفصاحات البورصة المصرية وأخبار الشركات عبر marketmakerseg.com، والرابط يفتح الخبر الأصلي عندهم.</Caption>
+    <div className="ep-list">{shown.map(n => <NewsItem key={n.u} n={n} />)}</div>
+    {list.length > 20 && !more && <button type="button" className="ep-more" onClick={() => setMore(true)}>عرض الكل ({list.length})</button>}
+    {list.length === 0 && <Callout title="لا أخبار" tone="note">لا توجد أخبار تطابق هذا الاختيار في آخر الأيام.</Callout>}
+  </>;
+}
+
+const FILTERS = [
+  { value: 'all', label: 'الكل' }, { value: 'brk', label: 'اختراق 20 جلسة' }, { value: 'os', label: 'تشبع بيع' }, { value: 'vol', label: 'نشاط حجم' },
+  { value: 'hi', label: 'قرب أعلى سنة' }, { value: 'mo', label: 'زخم قوي' }, { value: 'up', label: 'اتجاه صاعد' },
+];
+function Screener() {
+  const [f, setF] = useState('all'); const [scope, setScope] = useState('all'); const [liq, setLiq] = useState('on'); const [more, setMore] = useState(false);
+  const res = useMemo(() => {
+    let r = STOCKS.filter(s => (scope === 'all' || isSharia(s.t)) && (liq === 'off' || (s.val || 0) >= 2e6));
+    const has = (s: Stock, k: string) => tags(s).includes(k);
+    if (f === 'brk') r = r.filter(s => has(s, 'اختراق أعلى 20 جلسة'));
+    if (f === 'os') r = r.filter(s => has(s, 'RSI تشبع بيع'));
+    if (f === 'vol') r = r.filter(s => has(s, 'نشاط حجم غير عادي'));
+    if (f === 'hi') r = r.filter(s => has(s, 'قرب أعلى 52 أسبوع'));
+    if (f === 'mo') r = r.filter(s => momentum(s) >= 75);
+    if (f === 'up') r = r.filter(s => has(s, 'اتجاه صاعد'));
+    return r.sort((a, b) => momentum(b) - momentum(a) || (b.val || 0) - (a.val || 0));
+  }, [f, scope, liq]);
+  const shown = more ? res : res.slice(0, 25);
+  return <>
+    <ChoiceRow label="النوع" value={f} onChange={v => { setF(v); setMore(false); }} options={FILTERS} />
+    <ChoiceRow label="النطاق" value={scope} onChange={v => { setScope(v); setMore(false); }} options={[{ value: 'all', label: 'كل السوق' }, { value: 'sh', label: 'قائمة الشريعة' }]} />
+    <ChoiceRow label="السيولة" value={liq} onChange={v => { setLiq(v); setMore(false); }} options={[{ value: 'on', label: 'أكبر من 2 مليون جنيه' }, { value: 'off', label: 'بدون حد' }]} />
+    <Caption>{res.length} سهم. الترتيب بدرجة الزخم ثم السيولة. الفلاتر وصف فني لحالة السهم وليست توصية.</Caption>
+    <div className="ep-list">{shown.map(s => {
+      const m = momentum(s);
+      return <StockRow key={s.t} s={s} extra={<><span className="ep-sub">زخم {m}/100 · RSI <bdi>{num(s.rsi, 0)}</bdi> · سيولة {big(s.val)} جنيه</span><span className="ep-tags">{tags(s).slice(0, 3).map(x => <span key={x} className="ep-tag">{x}</span>)}</span></>} />;
+    })}</div>
+    {res.length > 25 && !more && <button type="button" className="ep-more" onClick={() => setMore(true)}>عرض كل النتائج ({res.length})</button>}
+    {res.length === 0 && <Callout title="لا نتائج" tone="note">لا يوجد سهم يطابق هذا الفلتر الآن. جرّب فلتراً آخر أو أوقف حد السيولة.</Callout>}
+  </>;
+}
+
+function Calc({ entry0, stop0, target0 }: { entry0?: number; stop0?: number; target0?: number }) {
+  const [cap, setCap] = useState('100000'); const [risk, setRisk] = useState('1'); const [entry, setEntry] = useState(entry0 ? String(entry0.toFixed(2)) : '');
+  const [stop, setStop] = useState(stop0 ? String(stop0.toFixed(2)) : ''); const [target, setTarget] = useState(target0 ? String(target0.toFixed(2)) : ''); const [fee, setFee] = useState('0');
+  const C = parseFloat(cap), R = parseFloat(risk), E = parseFloat(entry), S = parseFloat(stop), T = parseFloat(target), F = parseFloat(fee) || 0;
+  const ok = C > 0 && R > 0 && E > 0 && S > 0 && E > S;
+  const riskAmt = ok ? C * R / 100 : 0; const perShare = ok ? E - S : 0; const shares = ok ? Math.floor(riskAmt / perShare) : 0;
+  const value = shares * E; const fees = value * F / 100 * 2;
+  const rr = ok && T > E ? (T - E) / (E - S) : null;
+  return <div className="ep-calc">
+    <TextField label="رأس المال (جنيه)" value={cap} onChange={setCap} />
+    <TextField label="نسبة المخاطرة من رأس المال %" value={risk} onChange={setRisk} />
+    <TextField label="سعر الدخول" value={entry} onChange={setEntry} />
+    <TextField label="سعر وقف الخسارة" value={stop} onChange={setStop} />
+    <TextField label="سعر الهدف (اختياري)" value={target} onChange={setTarget} />
+    <TextField label="عمولة الشراء أو البيع % (اكتب عمولة وسيطك)" value={fee} onChange={setFee} />
+    {ok ? <Facts items={[
+      { label: 'عدد الأسهم', value: shares.toLocaleString('en-US') },
+      { label: 'قيمة الصفقة', value: num(value) + ' جنيه' },
+      { label: 'أقصى خسارة', value: num(shares * perShare) + ' جنيه' },
+      { label: 'العمولات (ذهاب وإياب)', value: num(fees) + ' جنيه' },
+      { label: 'العائد مقابل المخاطرة', value: rr ? '1 : ' + rr.toFixed(2) : 'أضف سعر الهدف' },
+    ]} /> : <Caption>أدخل أرقاماً صحيحة بحيث يكون سعر الدخول أعلى من وقف الخسارة.</Caption>}
+  </div>;
+}
+
+function Tools() {
+  return <>
+    <Group label="إدارة المخاطرة" heading="حاسبة حجم الصفقة"><Caption>تحدد عدد الأسهم بحيث لو ضرب وقف الخسارة تخسر نسبة محددة من رأس مالك فقط. أرقامك تبقى في المتصفح ولا تُرسل لأحد.</Caption><Calc /></Group>
+    <Group label="شرح سريع" heading="المؤشرات المستخدمة">
+      <Facts items={[
+        { label: 'RSI', value: 'مقياس من 0 إلى 100. فوق 70 تشبع شراء، تحت 30 تشبع بيع.' },
+        { label: 'MACD', value: 'يقارن متوسطين لقياس الزخم. فوق خط الإشارة يعني زخماً إيجابياً.' },
+        { label: 'المتوسطات', value: 'متوسط 20 و50 و200 جلسة. السعر فوقها يدل على اتجاه صاعد.' },
+        { label: 'القوة النسبية', value: 'أداء السهم خلال شهر مقارنة بـ EGX30، مرتب من 0 إلى 100.' },
+        { label: 'نقاط الارتكاز', value: 'مستويات محسوبة من أعلى وأدنى وإغلاق الجلسة السابقة لتقدير دعم ومقاومة الجلسة التالية.' },
+        { label: 'درجة الزخم', value: 'تقدير فني من 0 إلى 100 يجمع الاتجاه وMACD وRSI والحجم. ليست احتمال نجاح.' },
+      ]} />
+    </Group>
+  </>;
+}
+
+function Chart({ s }: { s: Stock }) {
+  const ch = s.chart; const W = 640, H = 250, VH = 46, pad = 8;
+  const c: number[] = ch.c; const n = c.length;
+  const m20 = sma(c, 20), m50 = sma(c, 50);
+  const levels: number[] = [...(s.sup || []), ...(s.res || [])];
+  const all = [...c, ...levels.filter(x => x > Math.min(...c) * 0.85 && x < Math.max(...c) * 1.15)];
+  const lo = Math.min(...all), hi = Math.max(...all);
+  const x = (i: number) => pad + (i / (n - 1)) * (W - 2 * pad);
+  const y = (v: number) => pad + (1 - (v - lo) / (hi - lo || 1)) * (H - VH - 2 * pad);
+  const path = (a: (number | null)[]) => a.map((v, i) => v === null ? '' : (a[i - 1] == null || i === 0 ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ');
+  const vmax = Math.max(...ch.v, 1);
+  return <div className="ep-chart" dir="ltr">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`رسم بياني لسعر ${s.t}`}>
+      {(s.sup || []).map((v: number, i: number) => <g key={'s' + i}><line x1={pad} x2={W - pad} y1={y(v)} y2={y(v)} className="ep-ln-s" /><text x={W - pad} y={y(v) - 3} textAnchor="end" className="ep-lt">S {num(v)}</text></g>)}
+      {(s.res || []).map((v: number, i: number) => <g key={'r' + i}><line x1={pad} x2={W - pad} y1={y(v)} y2={y(v)} className="ep-ln-r" /><text x={W - pad} y={y(v) - 3} textAnchor="end" className="ep-lt">R {num(v)}</text></g>)}
+      {ch.v.map((v: number, i: number) => <rect key={i} x={x(i) - 1.5} width={3} y={H - (v / vmax) * (VH - 6)} height={(v / vmax) * (VH - 6)} className="ep-vol" />)}
+      <path d={path(m50)} className="ep-m50" /><path d={path(m20)} className="ep-m20" /><path d={path(c)} className="ep-px" />
+      <text x={pad} y={H - VH - 0} className="ep-lt">{ch.d[0]}</text><text x={W - pad} y={H - VH - 0} textAnchor="end" className="ep-lt">{ch.d[n - 1]}</text>
+    </svg>
+    <div className="ep-legend"><span><i className="px" />السعر</span><span><i className="m20" />متوسط 20</span><span><i className="m50" />متوسط 50</span><span><i className="sr" />دعم / مقاومة</span></div>
+  </div>;
+}
+
+
+function median(a: number[]) { const x = [...a].sort((p, q) => p - q); const n = x.length; return n ? (n % 2 ? x[(n - 1) / 2] : (x[n / 2 - 1] + x[n / 2]) / 2) : 0; }
+const N = 40;
+function rebasedSeries(s: Stock) {
+  const rb = (c: number[]) => { const w = c.slice(-N); return w.map(v => (v / w[0]) * 100); };
+  const withChart = STOCKS.filter(x => x.chart && x.chart.c.length >= N);
+  const mk = (list: Stock[]) => { const rs = list.map(x => rb(x.chart.c)); return Array.from({ length: N }, (_, i) => median(rs.map(r => r[i]))); };
+  const peers = withChart.filter(x => s.sec && x.sec === s.sec && x.t !== s.t);
+  return { stock: rb(s.chart.c), market: mk(withChart), sector: peers.length >= 2 ? mk(peers) : null, dates: s.chart.d.slice(-N) };
+}
+function VsChart({ s }: { s: Stock }) {
+  const r = rebasedSeries(s); const W = 640, H = 200, pad = 10;
+  const all = [...r.stock, ...r.market, ...(r.sector || [])]; const lo = Math.min(...all, 100), hi = Math.max(...all, 100);
+  const x = (i: number) => pad + (i / (N - 1)) * (W - 2 * pad), y = (v: number) => pad + (1 - (v - lo) / (hi - lo || 1)) * (H - 2 * pad);
+  const path = (a: number[]) => a.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ');
+  const last = (a: number[]) => a[a.length - 1] - 100;
+  const st = last(r.stock), mk = last(r.market), sc = r.sector ? last(r.sector) : null;
+  return <>
+    <div className="ep-chart" dir="ltr"><svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="أداء السهم مقابل السوق والقطاع">
+      <line x1={pad} x2={W - pad} y1={y(100)} y2={y(100)} className="ep-base" />
+      {r.sector && <path d={path(r.sector)} className="ep-m50" />}<path d={path(r.market)} className="ep-m20" /><path d={path(r.stock)} className="ep-px" />
+      <text x={pad} y={H - 2} className="ep-lt">{r.dates[0]}</text><text x={W - pad} y={H - 2} textAnchor="end" className="ep-lt">{r.dates[N - 1]}</text></svg>
+      <div className="ep-legend"><span><i className="px" />السهم <bdi>{pct(st)}</bdi></span><span><i className="m20" />وسيط السوق <bdi>{pct(mk)}</bdi></span>{sc !== null && <span><i className="m50" />وسيط القطاع <bdi>{pct(sc)}</bdi></span>}</div></div>
+    <Caption>آخر {N} جلسة بعد ضبط البداية عند 100. السهم {st >= mk ? 'أفضل من' : 'أضعف من'} وسيط السوق بنحو {Math.abs(st - mk).toFixed(1)} نقطة{sc !== null ? ` و${st >= sc ? 'أفضل من' : 'أضعف من'} وسيط القطاع بنحو ${Math.abs(st - sc).toFixed(1)} نقطة` : ''}. وسيط = القيمة الوسطى لكل الأسهم التي لها بيانات تاريخية ({STOCKS.filter(x => x.chart).length} سهماً).</Caption>
+  </>;
+}
+
+function checksFor(s: Stock) {
+  const liquid = STOCKS.filter(x => (x.val || 0) > 0);
+  const rank = [...liquid].sort((a, b) => b.val - a.val).findIndex(x => x.t === s.t) + 1;
+  const mkt1m = median(STOCKS.filter(x => x.p1m !== undefined).map(x => x.p1m));
+  const avgMove = STOCKS.reduce((a, x) => a + Math.abs(x.ch || 0), 0) / STOCKS.length;
+  const peers = STOCKS.filter(x => s.sec && x.sec === s.sec && x.t !== s.t);
+  const secMed = peers.length >= 2 ? median(peers.map(x => x.ch || 0)) : null;
+  const pos = s.h52 && s.l52 && s.h52 > s.l52 ? (s.c - s.l52) / (s.h52 - s.l52) : null;
+  type C = { ok: boolean | null; t: string; d: string };
+  const c: C[] = [
+    { ok: s.s20 ? s.c > s.s20 : null, t: 'فوق متوسط 20 يوم', d: `السعر ${price(s.c)} مقابل المتوسط ${price(s.s20)}` },
+    { ok: s.p1m !== undefined ? s.p1m > mkt1m : null, t: 'أفضل من السوق خلال شهر', d: `${pct(s.p1m)} مقابل وسيط السوق ${pct(mkt1m)}` },
+    { ok: s.rsi ? s.rsi >= 40 && s.rsi <= 70 : null, t: 'زخم صحي (RSI بين 40 و70)', d: `RSI ${num(s.rsi, 1)}` },
+    { ok: pos !== null ? pos >= 0.5 : null, t: 'في النصف الأعلى من نطاق 52 أسبوع', d: pos !== null ? `عند ${Math.round(pos * 100)}% من النطاق` : 'لا بيانات' },
+    { ok: s.rv ? s.rv >= 1 : null, t: 'نشاط التداول عادي أو أعلى', d: s.rv ? `حجم نسبي ${num(s.rv, 2)}` : 'لا بيانات' },
+    { ok: rank ? rank <= liquid.length / 2 : null, t: 'سيولة في النصف الأعلى من السوق', d: rank ? `ترتيب ${rank} من ${liquid.length}` : 'لا بيانات' },
+    { ok: Math.abs(s.ch) <= avgMove * 2, t: 'حركة اليوم ضمن المعتاد', d: `${pct(s.ch)} مقابل متوسط حركة السوق ${avgMove.toFixed(2)}%` },
+    { ok: secMed !== null ? s.ch > secMed : null, t: 'أفضل من قطاعه اليوم', d: secMed !== null ? `${pct(s.ch)} مقابل وسيط القطاع ${pct(secMed)}` : 'لا بيانات' },
+  ];
+  return { checks: c, rank, total: liquid.length };
+}
+function Checks({ s }: { s: Stock }) {
+  const { checks } = checksFor(s); const ok = checks.filter(c => c.ok === true).length, tot = checks.filter(c => c.ok !== null).length;
+  return <><div className="ep-score"><bdi className="ep-score-n">{ok} / {tot}</bdi><span>فحوصات إيجابية</span></div>
+    <div className="ep-checks">{checks.map(c => <div key={c.t} className={'ep-check ' + (c.ok === null ? 'na' : c.ok ? 'yes' : 'no')}><span className="ep-check-i" aria-hidden="true">{c.ok === null ? '–' : c.ok ? '✓' : '!'}</span><span><span className="ep-check-t">{c.t}</span><span className="ep-sub">{c.d}</span></span></div>)}</div>
+    <Caption>فحوصات وصفية من السعر والحجم والتاريخ، وليست توصية. علامة التعجب تعني أن الشرط غير متحقق الآن.</Caption></>;
+}
+
+function Technicals({ s }: { s: Stock }) {
+  type R = { t: string; v: string; d: string; k: 'pos' | 'neg' | 'neu' };
+  const rows: R[] = [];
+  const ab = (t: string, ma: number | undefined) => { if (ma) rows.push({ t, v: price(ma), d: `${pct((s.c / ma - 1) * 100)} عن السعر`, k: s.c > ma ? 'pos' : 'neg' }); };
+  ab('متوسط 20 يوم', s.s20); ab('متوسط 50 يوم', s.s50); ab('متوسط 200 يوم', s.s200);
+  if (s.s50 && s.s200) rows.push({ t: 'متوسط 50 مقابل 200', v: pct((s.s50 / s.s200 - 1) * 100), d: s.s50 > s.s200 ? 'ترتيب صاعد' : 'ترتيب هابط', k: s.s50 > s.s200 ? 'pos' : 'neg' });
+  if (s.macd !== undefined) rows.push({ t: 'MACD (12، 26، 9)', v: num(s.macd, 3), d: s.macd > s.sig ? 'فوق خط الإشارة' : 'تحت خط الإشارة', k: s.macd > s.sig ? 'pos' : 'neg' });
+  if (s.adx) rows.push({ t: 'قوة الاتجاه ADX', v: num(s.adx, 1), d: s.adx >= 25 ? 'اتجاه واضح' : 'اتجاه ضعيف', k: s.adx >= 25 ? (s.c > s.s50 ? 'pos' : 'neg') : 'neu' });
+  if (s.rsi) rows.push({ t: 'RSI (14)', v: num(s.rsi, 1), d: s.rsi >= 70 ? 'تشبع شراء' : s.rsi <= 30 ? 'تشبع بيع' : 'محايد', k: s.rsi >= 70 ? 'neg' : s.rsi <= 30 ? 'pos' : 'neu' });
+  if (s.stk !== undefined) rows.push({ t: 'ستوكاستك %K', v: num(s.stk, 1), d: s.stk >= 80 ? 'تشبع شراء' : s.stk <= 20 ? 'تشبع بيع' : 'محايد', k: s.stk >= 80 ? 'neg' : s.stk <= 20 ? 'pos' : 'neu' });
+  if (s.rec !== undefined) rows.push({ t: 'قراءة المؤشرات المجمعة', v: num(s.rec, 2), d: s.rec > 0.1 ? 'ميل إيجابي' : s.rec < -0.1 ? 'ميل سلبي' : 'محايد', k: s.rec > 0.1 ? 'pos' : s.rec < -0.1 ? 'neg' : 'neu' });
+  const P = rows.filter(r => r.k === 'pos').length, Ng = rows.filter(r => r.k === 'neg').length, U = rows.length - P - Ng;
+  const label = P >= rows.length * 0.65 ? 'قراءة إيجابية' : Ng >= rows.length * 0.65 ? 'قراءة سلبية' : 'قراءات متباينة';
+  return <><div className="ep-score"><bdi className="ep-score-n">{P} / {rows.length}</bdi><span>{label}: {P} إيجابي، {U} محايد، {Ng} سلبي</span></div>
+    <div className="ep-ind">{rows.map(r => <div key={r.t} className="ep-ind-r"><span className="ep-ind-t">{r.t}</span><bdi className="ep-ind-v">{r.v}</bdi><span className={'ep-ind-d ' + r.k}>{r.d}</span></div>)}</div>
+    <Caption>كل مؤشر يُقرأ بقاعدته المعروفة. ملخص وصفي وليس توصية بشراء أو بيع.</Caption></>;
+}
+
+function Snapshot({ s }: { s: Stock }) {
+  const { open } = useContext(Ctx); const { rank, total } = checksFor(s);
+  const pos = s.h52 && s.l52 && s.h52 > s.l52 ? Math.max(0, Math.min(100, ((s.c - s.l52) / (s.h52 - s.l52)) * 100)) : null;
+  const peers = STOCKS.filter(x => s.sec && x.sec === s.sec && x.t !== s.t).sort((a, b) => (b.val || 0) - (a.val || 0)).slice(0, 4);
+  return <>
+    <div className="ep-grid3"><Stat label="الأسهم المتداولة" value={big(s.v)} /><Stat label="قيمة التداول" value={big(s.val)} sub="جنيه" /><Stat label="ترتيب السيولة" value={rank ? `${rank} / ${total}` : '—'} /></div>
+    {pos !== null && <><div className="ep-gauge"><span className="ep-gauge-m" style={{ insetInlineStart: pos + '%' }} /></div>
+      <div className="ep-gauge-l"><bdi>{num(s.l52)}</bdi><span>نطاق 52 أسبوع: السعر عند {Math.round(pos)}% من النطاق</span><bdi>{num(s.h52)}</bdi></div></>}
+    {peers.length > 0 && <><div className="ep-sub" style={{ margin: '12px 0 4px' }}>أسهم من نفس القطاع ({sectorAr(s.sec)})</div>
+      <div className="ep-peers">{peers.map(p => <button type="button" key={p.t} className="ep-chip" onClick={() => open(p.t)}><bdi className="ep-code">{p.t}</bdi><span>{nameOf(p)}</span><bdi className={'ep-chg ' + dir(p.ch)}>{pct(p.ch)}</bdi></button>)}</div></>}
+  </>;
+}
+
+function Detail({ s, back }: { s: Stock; back: () => void }) {
+  const p = pivots(s); const m = momentum(s); const tg = tags(s);
+  const news = NEWS.filter(n => n.t === s.t).slice(0, 6);
+  const pos = s.h52 && s.l52 && s.h52 > s.l52 ? Math.round(((s.c - s.l52) / (s.h52 - s.l52)) * 100) : null;
+  return <>
+    <button type="button" className="ep-back" onClick={back}>رجوع</button>
+    <div className="ep-dh">
+      <div><h2 className="ep-dt">{nameOf(s)}</h2>
+        <div className="ep-meta"><bdi className="ep-code">{s.t}</bdi><span>{sectorAr(s.sec)}</span><span dir="ltr">{s.n}</span>{isSharia(s.t) && <span className="ep-sh">ضمن قائمتك</span>}</div></div>
+      <div className="ep-dp"><bdi className="ep-price big">{price(s.c)} <small>جنيه</small></bdi><bdi className={'ep-chg ' + dir(s.ch)}>{pct(s.ch)}</bdi><Star t={s.t} /></div>
+    </div>
+    {s.chart ? <Chart s={s} /> : <Callout title="لا يوجد رسم بياني" tone="note">مصدر الأسعار التاريخية لا يغطي هذا السهم اليوم. باقي المؤشرات من بيانات الجلسة.</Callout>}
+    <div className="ep-grid3">
+      <Stat label="درجة الزخم" value={m + '/100'} sub={momentumLabel(m)} />
+      <Stat label="RSI (14)" value={num(s.rsi, 0)} sub={s.rsi >= 70 ? 'تشبع شراء' : s.rsi <= 30 ? 'تشبع بيع' : 'محايد'} />
+      <Stat label="القوة النسبية" value={s.rk !== undefined ? String(s.rk) : '—'} sub="من 100" />
+    </div>
+    {tg.length > 0 && <div className="ep-tags big">{tg.map(x => <span key={x} className="ep-tag">{x}</span>)}</div>}
+    <Group label="لقطة السوق" heading="سيولة ونطاق السعر"><Snapshot s={s} /></Group>
+    <Group label="تسعة فحوصات" heading="قراءة السهم"><Checks s={s} /></Group>
+    {s.chart && <Group label="مقارنة" heading="السهم مقابل السوق والقطاع"><VsChart s={s} /></Group>}
+    <Group label="مؤشرات فنية" heading="المؤشرات الفنية"><Technicals s={s} /></Group>
+    <Group label="مستويات" heading="الدعم والمقاومة">
+      <Facts items={[{ label: 'مقاومة 2', value: num(p.R2) }, { label: 'مقاومة 1', value: num(p.R1) }, { label: 'نقطة الارتكاز', value: num(p.P) }, { label: 'دعم 1', value: num(p.S1) }, { label: 'دعم 2', value: num(p.S2) }]} />
+      <Caption>نقاط الارتكاز محسوبة من أعلى {num(s.h)} وأدنى {num(s.l)} وإغلاق {num(s.c)} لآخر جلسة، وتصلح كمرجع لجلسة الغد.{s.sup && s.res ? ` الخطوط المتقطعة في الرسم قمم وقيعان حقيقية من آخر 90 جلسة. دعم: ${(s.sup as number[]).map(v => num(v)).join('، ') || 'لا يوجد'}. مقاومة: ${(s.res as number[]).map(v => num(v)).join('، ') || 'لا يوجد'}.` : ''}</Caption>
+    </Group>
+    <Group label="تفاصيل" heading="أرقام أخرى">
+      <Facts items={[
+        { label: 'ATR (متوسط المدى)', value: num(s.atr) }, { label: 'القيمة السوقية', value: big(s.mc) + ' جنيه' },
+        { label: 'مضاعف الربحية', value: s.pe ? num(s.pe, 1) : '—' }, { label: 'عائد التوزيعات', value: s.dy ? num(s.dy, 2) + '%' : '—' },
+        { label: 'أسبوع / شهر', value: `${pct(s.pw)} / ${pct(s.p1m)}` }, { label: '3 شهور / منذ بداية العام', value: `${pct(s.p3m)} / ${pct(s.pytd)}` }, { label: 'سنة', value: pct(s.py) },
+      ]} />
+    </Group>
+    <Group label="ملخص" heading="سجل السهم"><Paragraph2 s={s} pos={pos} /></Group>
+    {news.length > 0 && <Group label="آخر الأيام" heading="أخبار وإفصاحات السهم"><div className="ep-list">{news.map(n => <NewsItem key={n.u} n={n} />)}</div></Group>}
+    <Group label="إدارة المخاطرة" heading="حاسبة الصفقة لهذا السهم"><Caption>القيم الأولية: الدخول عند الإغلاق، وقف الخسارة عند الدعم 1، الهدف عند المقاومة 1. عدّلها كما تريد.</Caption><Calc entry0={s.c} stop0={p.S1 < s.c ? p.S1 : undefined} target0={p.R1} /></Group>
+  </>;
+}
+function Paragraph2({ s, pos }: { s: Stock; pos: number | null }) {
+  const sec = s.sec ? sectorAr(s.sec) : 'غير مصنف';
+  return <p className="ep-para">{nameOf(s)} (<bdi>{s.t}</bdi>) سهم في قطاع {sec}، آخر سعر <bdi>{price(s.c)}</bdi> جنيه ({pct(s.ch)} اليوم).{s.p1m !== undefined ? ` خلال شهر ${s.p1m >= 0 ? 'ارتفع' : 'انخفض'} ${Math.abs(s.p1m).toFixed(1)}% مقابل ${pct(META.indices[0].perf1M)} لمؤشر EGX30.` : ''}{pos !== null ? ` يتداول عند ${pos}% من نطاق 52 أسبوع (${num(s.l52)} إلى ${num(s.h52)}).` : ''}{s.rsi ? ` مؤشر RSI ${num(s.rsi, 1)}.` : ''} وصف آلي من بيانات السوق، وليس توصية.</p>;
+}
+
+const TABS = [{ v: 'market', l: 'السوق' }, { v: 'watch', l: 'متابعتي' }, { v: 'sharia', l: 'قائمة الشريعة' }, { v: 'sectors', l: 'القطاعات' }, { v: 'news', l: 'الأخبار والإفصاحات' }, { v: 'screener', l: 'الفاحص' }, { v: 'tools', l: 'أدوات' }];
+
+function Tape({ watch }: { watch: string[] }) {
+  const { open } = useContext(Ctx);
+  const list = (watch.length ? watch.map(t => BY[t]).filter(Boolean) : [...STOCKS].sort((a, b) => (b.val || 0) - (a.val || 0)).slice(0, 30)).slice(0, 40);
+  const items = [...list, ...list];
+  return <div className="ep-tape" dir="ltr" aria-label="شريط الأسعار"><div className="ep-tape-track" style={{ animationDuration: Math.max(30, list.length * 3) + 's' }}>
+    {items.map((s, i) => <button type="button" key={i} className="ep-tape-i" onClick={() => open(s.t)}><bdi className="ep-tape-t">{s.t}</bdi><bdi>{price(s.c)}</bdi><bdi className={'ep-chg ' + dir(s.ch)}>{dir(s.ch) === 'up' ? '▲' : dir(s.ch) === 'down' ? '▼' : '■'} {pct(s.ch)}</bdi></button>)}
+  </div></div>;
+}
+
+function Search() {
+  const { open } = useContext(Ctx); const [q, setQ] = useState('');
+  const res = useMemo(() => {
+    const n = norm(q); if (n.length < 1) return [];
+    const sc = (s: Stock) => { const t = s.t.toLowerCase(); const a = norm(nameOf(s)), e = norm(s.n || ''); return t === n ? 100 : t.startsWith(n) ? 80 : a.startsWith(n) || e.startsWith(n) ? 60 : a.includes(n) || e.includes(n) ? 40 : 0; };
+    return STOCKS.map(s => ({ s, k: sc(s) })).filter(x => x.k > 0).sort((a, b) => b.k - a.k || (b.s.val || 0) - (a.s.val || 0)).slice(0, 8).map(x => x.s);
+  }, [q]);
+  return <div className="ep-search">
+    <input type="search" className="ep-input" value={q} onChange={e => setQ(e.target.value)} placeholder="ابحث باسم الشركة أو كود السهم" aria-label="بحث عن سهم" />
+    {q && <div className="ep-results">{res.length ? res.map(s => <button type="button" key={s.t} className="ep-res" onClick={() => { open(s.t); setQ(''); }}>
+      <span className="ep-row-main"><span className="ep-name">{nameOf(s)}</span><span className="ep-meta"><bdi className="ep-code">{s.t}</bdi><span>{sectorAr(s.sec)}</span></span></span>
+      <span className="ep-row-num"><bdi className="ep-price">{price(s.c)}</bdi><bdi className={'ep-chg ' + dir(s.ch)}>{pct(s.ch)}</bdi></span></button>) : <div className="ep-sub" style={{ padding: 12 }}>لا نتائج لـ "{q}"</div>}</div>}
+  </div>;
+}
+
+export function App() {
+  const [tab, setTab] = useState('market'); const [sel, setSel] = useState<string | null>(null); const [selSec, setSelSec] = useState<string | null>(null);
+  const [savedTheme, setSavedTheme, themeSaved] = useLocalState('ep-theme.v1', 'light');
+  const [savedWatch, setSavedWatch, watchSaved] = useLocalState<string[]>('ep-watch.v1', []);
+  const [theme, setThemeS] = useState('light'); const [watch, setWatchS] = useState<string[]>([]);
+  const hydT = useRef(false), hydW = useRef(false);
+  useEffect(() => { if (themeSaved.ready && !hydT.current) { hydT.current = true; setThemeS(savedTheme); } }, [themeSaved.ready]);
+  useEffect(() => { if (watchSaved.ready && !hydW.current) { hydW.current = true; setWatchS(savedWatch || []); } }, [watchSaved.ready]);
+  const setTheme = (v: string) => { setThemeS(v); if (themeSaved.ready && hydT.current) setSavedTheme(v); };
+  const setWatch = (v: string[]) => { setWatchS(v); if (watchSaved.ready && hydW.current) setSavedWatch(v); };
+  useEffect(() => { document.documentElement.setAttribute('data-ep', theme === 'dark' ? 'dark' : 'light'); }, [theme]);
+  const ctx = useMemo(() => ({
+    open: (t: string) => { setSelSec(null); setSel(t); try { window.scrollTo?.(0, 0); } catch (e) {} },
+    has: (t: string) => watch.includes(t),
+    toggle: (t: string) => { setWatch(watch.includes(t) ? watch.filter(x => x !== t) : [...watch, t]); },
+  }), [watch, watchSaved.ready]);
+  const addMany = (ts: string[]) => { setWatch([...watch, ...ts.filter(t => !watch.includes(t))]); };
+  const goTab = (v: string) => { setTab(v); setSel(null); setSelSec(null); };
+  const s = sel ? BY[sel] : null;
+  return <Ctx.Provider value={ctx}><FileCard lang="ar" dir="rtl">
+    <div className="ep-top">
+      <div><div className="ep-brand">مؤشر الأسهم</div><div className="ep-asof">آخر جلسة {META.session} · حُدّث {META.asof}</div></div>
+      <button type="button" className="ep-theme" aria-pressed={theme === 'dark'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'}</button>
+    </div>
+    <Tape watch={watch} />
+    <Search />
+    <nav className="ep-tabs" aria-label="الأقسام">{TABS.map(t => <button key={t.v} type="button" className={tab === t.v && !s && !selSec ? 'on' : ''} aria-pressed={tab === t.v && !s && !selSec} onClick={() => goTab(t.v)}>{t.l}{t.v === 'watch' && watch.length ? ` (${watch.length})` : ''}</button>)}</nav>
+    {s ? <Detail s={s} back={() => setSel(null)} /> : selSec ? <SectorDetail code={selSec} back={() => setSelSec(null)} /> :
+      tab === 'market' ? <Market /> : tab === 'watch' ? <Watch list={watch} add={addMany} /> : tab === 'sharia' ? <Sharia /> : tab === 'sectors' ? <Sectors openSector={setSelSec} /> : tab === 'news' ? <News watch={watch} /> : tab === 'screener' ? <Screener /> : <Tools />}
+    {(watchSaved.message || themeSaved.message) && <Caption>{watchSaved.message || themeSaved.message}</Caption>}
+    <Closing>المصادر: أسعار ومؤشرات EGX من TradingView، الأسعار التاريخية من Yahoo Finance، أسماء وتصنيف ومؤشرات القطاعات من openstockeg.com/sectors، والأخبار والإفصاحات من marketmakerseg.com. بيانات مجانية قد تتأخر أو تختلف عن وسيطك. للمعلومات فقط وليست توصية بشراء أو بيع.</Closing>
+  </FileCard></Ctx.Provider>;
+}

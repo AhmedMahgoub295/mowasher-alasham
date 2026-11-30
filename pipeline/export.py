@@ -1,0 +1,31 @@
+# Usage: python3 fetch.py && python3 fetch_extra.py && python3 export.py  -> writes ../src/data.ts
+import json
+d=json.load(open('data.json')); e=json.load(open('extra.json',encoding='utf-8'))
+M={'name':'t','description':'n','close':'c','change':'ch','volume':'v','open':'o','high':'h','low':'l','RSI':'rsi','MACD.macd':'macd','MACD.signal':'sig','SMA20':'s20','SMA50':'s50','SMA200':'s200','Recommend.All':'rec','market_cap_basic':'mc','price_earnings_ttm':'pe','Value.Traded':'val','Perf.W':'pw','Perf.1M':'p1m','Perf.3M':'p3m','Perf.YTD':'pytd','Perf.Y':'py','price_52_week_high':'h52','price_52_week_low':'l52','relative_volume_10d_calc':'rv','ADX':'adx','Stoch.K':'stk','ATR':'atr','dividend_yield_recent':'dy','chart':'chart','sup':'sup','res':'res','rs30':'rs','rs_rank':'rk'}
+def r(x):
+    if isinstance(x,float): return round(x,3)
+    if isinstance(x,list): return [r(i) for i in x]
+    if isinstance(x,dict): return {k:r(v) for k,v in x.items()}
+    return x
+names=e['sector_idx'] or json.load(open('sector_names.json',encoding='utf-8'))
+en2code={x['en']:x['code'] for x in names}
+smap=e['sector_map']
+stocks=[]
+for s in d['stocks']:
+    o={M[k]:r(v) for k,v in s.items() if k in M and v is not None}
+    m=smap.get(s['name'])
+    if m:
+        o['sec']=en2code.get(m['en'],'')
+        if m.get('name_ar'): o['ar']=m['name_ar']
+    else: o['sec']=''
+    stocks.append(o)
+sh=[l.split(' ',1) for l in open('sharia_list.txt',encoding='utf-8').read().strip().split('\n')]
+sh_out=[]
+for a,b in sh:
+    m=smap.get(a) or {}
+    sh_out.append({'t':a,'ar':b,'sec':en2code.get(m.get('en'),''),'en':m.get('en','')})
+idx=r(e['sector_idx']) if e['sector_idx'] else []
+news=[{k:v for k,v in n.items() if k!='sum'} | {'sum':n['sum'][:160]} for n in e['news']]
+out={'meta':{'asof':d['meta']['asof'],'session':d['meta']['session'],'indices':r(d['meta']['indices'])},'stocks':stocks,'sharia':sh_out,'sectors':[{**x,**({k:i[k] for k in ('close','chg')} if (i:=next((q for q in idx if q['code']==x['code']),None)) else {})} for x in names],'news':news}
+open('../src/data.ts','w',encoding='utf-8').write('export const DATA: any = '+json.dumps(out,ensure_ascii=False,separators=(',',':'))+';\n')
+print(len(stocks),len(sh_out),len(out['sectors']),len(news))

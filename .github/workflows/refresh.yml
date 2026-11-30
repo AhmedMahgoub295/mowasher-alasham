@@ -1,0 +1,69 @@
+name: Refresh data and deploy
+
+on:
+  schedule:
+    # Sun-Thu, 13:45 UTC (about 3:45-4:45 PM Cairo, after the EGX close)
+    - cron: '45 13 * * 0-4'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['.last-refresh']
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+  actions: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Refresh market data
+        working-directory: pipeline
+        run: |
+          if python3 fetch.py && python3 fetch_extra.py && python3 export.py; then
+            echo "Data refreshed"
+          else
+            echo "::warning::Data refresh failed, deploying the last committed data"
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - name: Keep scheduled runs enabled
+        if: github.event_name == 'schedule'
+        run: |
+          date -u +%FT%TZ > .last-refresh
+          git config user.name "refresh-bot"
+          git config user.email "refresh-bot@users.noreply.github.com"
+          git add .last-refresh pipeline/sector_map.json pipeline/sector_names.json || true
+          git commit -m "refresh $(cat .last-refresh)" || true
+          git push || true
+          gh api -X PUT "repos/${{ github.repository }}/actions/workflows/refresh.yml/enable" || true
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
