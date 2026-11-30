@@ -1,0 +1,73 @@
+"""Official EGX disclosures and validated investor snapshots. Keeps last valid cache."""
+import json,re,datetime,urllib.request,html,os
+from html.parser import HTMLParser
+from playwright.sync_api import sync_playwright
+BASE='https://beta.egx.com.eg'
+class Text(HTMLParser):
+    def __init__(self): super().__init__();self.parts=[];self.skip=0
+    def handle_starttag(self,t,a):
+        if t in ('script','style'):self.skip+=1
+        if t in ('br','p','div'):self.parts.append('\n')
+    def handle_endtag(self,t):
+        if t in ('script','style'):self.skip=max(0,self.skip-1)
+    def handle_data(self,s):
+        if not self.skip:self.parts.append(s)
+def clean(s):
+    p=Text();p.feed(s or '');return re.sub(r'\n\s*\n+','\n',''.join(p.parts)).strip()
+def get(path):
+    req=urllib.request.Request(BASE+path,headers={'User-Agent':'Mozilla/5.0','Accept':'application/json','x-egx-bff-request':'1'})
+    return json.load(urllib.request.urlopen(req,timeout=30))
+def save(d):
+    json.dump(d,open('official.json.tmp','w',encoding='utf-8'),ensure_ascii=False);os.replace('official.json.tmp','official.json')
+old=json.load(open('official.json',encoding='utf-8')) if os.path.exists('official.json') else {}
+now=datetime.datetime.now(datetime.timezone.utc).isoformat()
+with sync_playwright() as pw:
+    b=pw.chromium.launch(headless=True,**({'executable_path':os.environ['CHROME_PATH']} if os.environ.get('CHROME_PATH') else {}));p=b.new_page(); captured={}
+    def receive(r):
+        if '/api/bff/egx/news-search' in r.url:
+            try:captured['news']=r.json()
+            except:pass
+    p.on('response',receive)
+    try:
+        p.goto(BASE+'/ar/media-center?tab=disclosure',timeout=60000)
+        p.get_by_role('button',name='عرض التفاصيل',exact=True).first.wait_for(timeout=45000)
+        with p.expect_response(lambda r:'/api/bff/egx/news-search' in r.url,timeout=45000):p.get_by_role('combobox',name='حجم الصفحة',exact=True).first.select_option('100')
+        p.wait_for_timeout(500)
+        rows=captured['news']['data'];assert len(rows)>=10
+        # Resolve the site's own news route and validate each exact item title before publishing.
+        news=[]
+        from concurrent.futures import ThreadPoolExecutor
+        def check(row):
+            title=clean(row.get('headingArabic') or row['heading']);code=int(row['code']);u=BASE+'/ar/news/'+str(code)
+            body=clean(row.get('contentArabic') or row.get('content'))
+            # Server-rendered canonical detail page must carry the matching Arabic title.
+            try:
+                req=urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'});h=urllib.request.urlopen(req,timeout=20).read().decode()
+                if html.escape(title,quote=False) not in h and title not in html.unescape(h):return None
+            except Exception:return None
+            m=re.search(r'\b([A-Z][A-Z0-9]{1,9})\.CA\b',title+' '+body)
+            return {'u':u,'id':code,'cat':'إفصاحات','ts':row['dateStamp'].replace('T',' ')[:16],'title':title,'sum':body[:160],'body':body,'t':m.group(1) if m else '', 'src':'البورصة المصرية'}
+        with ThreadPoolExecutor(6) as ex:news=[x for x in ex.map(check,rows) if x]
+        assert len(news)>=10
+        old['news']=news;old['newsFetchedAt']=now;save(old);print('Official verified disclosures',len(news))
+    except Exception as e:print('Official news failed, keeping last valid:',e)
+    b.close()
+try:
+    f=get('/api/bff/egx/investor-full-statistics');d=f['data'];assert f['success']
+    watch=get('/api/bff/egx/market-watch')['data']['data'];dates=[r.get('writeTime','')[:8] for r in watch if re.match(r'^\d{12}$',r.get('writeTime',''))];assert dates and len(set(dates))==1
+    date=datetime.datetime.strptime(dates[0],'%Y%m%d').date().isoformat()
+    summaries=get('/api/bff/egx/market-summaries')['data']['records'];totals={r['identifier']:r['totalValue'] for r in summaries}
+    def scope(a,z,totkey,turnover):
+        arr=[r for k in (a,z) for r in d[k] if r['nationalityEnglish']!='Arabs & Foreigners'];assert len(arr)==6
+        assert all(abs(r['buyValue']-r['sellValue']-r['netValue'])<1 for r in arr)
+        assert abs(sum(r['netValue'] for r in arr))<1
+        assert abs(sum(r['buyValue'] for r in arr)-turnover)<1
+        for t in d[totkey]:
+            if t['clientType']=='Arabs & Foreigners':continue
+            assert abs(sum(r['netValue'] for r in arr if r['nationalityEnglish']==t['clientType'])-t['netValue'])<1
+        return [{'nation':r['nationalityEnglish'],'type':r['typeEnglish'],'buy':r['buyValue'],'sell':r['sellValue'],'net':r['netValue']} for r in arr]
+    stocks=scope('individiualInvestorsByNationNB','institutionInvestorsByNationNB','investorsTypeNoBonds',totals['Main Market'])
+    all_=scope('individiualInvestorsByNationality','institutionInvestorsByNationality','investorsType',totals['Listed'])
+    old['flows']={'date':date,'dateBasis':'official market-watch writeTime; reconciled to official turnover','fetchedAt':now,'stocks':stocks,'all':all_,'source':BASE+'/ar/market/investors'};save(old);print('Validated official flows',date)
+except Exception as e:print('Official flows failed, keeping last valid:',e)
+if not old.get('news') or not old.get('flows'):raise SystemExit('Official initial data unavailable')

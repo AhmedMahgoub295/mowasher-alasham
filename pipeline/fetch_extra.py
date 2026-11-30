@@ -25,19 +25,9 @@ try:
 except Exception as e:
     print('sector map fetch fail, using cache',e)
 out['sector_map']=json.load(open('sector_map.json',encoding='utf-8')) if os.path.exists('sector_map.json') else {}
-# 3) news and disclosures (marketmakerseg.com/news, pages 1-3)
-news=[]
-for p in (1,2,3):
-    try:
-        h=get("https://marketmakerseg.com/news"+("?page=%d"%p if p>1 else ""))
-    except Exception as e:
-        print('news page fail',p,e); continue
-    for m in re.finditer(r'<a class="mm-news-card" href="(/news/\d+)"><div class="mm-news-card-top"><span class="mm-news-category">([^<]*)</span><time>([^<]*)</time></div><h2>([^<]*)</h2><p>([^<]*)</p><footer><span>([^<]*)</span><span>([^<]*)</span>',h):
-        news.append({'u':'https://marketmakerseg.com'+m.group(1),'cat':html.unescape(m.group(2)),'ts':m.group(3),'title':html.unescape(m.group(4)),'sum':html.unescape(m.group(5)),'t':html.unescape(m.group(6)),'src':html.unescape(m.group(7))})
-seen=set();nn=[]
-for n in news:
-    if n['u'] in seen: continue
-    seen.add(n['u']);nn.append(n)
+# 3) Official EGX disclosures only, last valid cache on failure
+cache=json.load(open('official.json',encoding='utf-8')) if os.path.exists('official.json') else {}
+nn=cache.get('news',[])
 out['news']=nn
 # 4) fundamentals (TradingView scanner, partial coverage on EGX)
 FUND={'earnings_per_share_basic_ttm':'eps','dividends_yield':'dy','price_book_fq':'pb','return_on_equity':'roe','net_margin':'nm','debt_to_equity':'de','current_ratio':'cr','total_revenue_yoy_growth_ttm':'rg','earnings_per_share_diluted_yoy_growth_ttm':'eg','net_income':'ni','total_revenue':'rv'}

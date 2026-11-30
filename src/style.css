@@ -373,3 +373,5 @@ body { background: radial-gradient(1200px 380px at 50% -120px, rgb(59 91 219 / .
 
 .ep-heat-more { display: none; }
 @media(max-width:600px) { .ep-heat:not(.expanded) .ep-tile:nth-child(n+13) { display: none; } .ep-heat-more { display: block; } }
+
+.ep-flows{margin:24px 0;padding:16px;border:1px solid var(--border,#2a3444);border-radius:16px}.ep-flow-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.ep-flow-card{background:rgba(100,140,180,.08);padding:12px;border-radius:12px}.ep-flow-card h4{margin:0 0 12px}.ep-flow-row{display:flex;justify-content:space-between;gap:6px;padding:7px 0;font-size:14px}.ep-flow-row bdi{font-weight:700}.ep-disclosure-body{margin:10px 0;font-size:14px}.ep-disclosure-body summary{cursor:pointer;color:#49c8e8}.ep-disclosure-body p{white-space:pre-line;line-height:1.9;overflow-wrap:anywhere}.ep-news-summary{font-size:13px;opacity:.75;line-height:1.8}@media(max-width:420px){.ep-flow-grid{gap:6px}.ep-flow-card{padding:9px 7px}.ep-flow-row{font-size:12px}.ep-flow-card h4{font-size:14px}}

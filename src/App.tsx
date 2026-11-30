@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import { Callout, Caption, Closing, Facts, FileCard, Group, ChoiceRow, TextField, TextLink, useLocalState } from './kit';
 import { Results, RangeFields, rangeMatch, Definitions, Bounds } from './research-ui';
 import heroUrl from './assets/hero.jpg';
-import { PX_SORTS, isPx, cmpPx, DATA_MEMBERS, MEM_DATE, BY, META, NEWS, SECTORS, SHARIA, STOCKS, big, dir, isSharia, momentum, momentumLabel, nameOf, norm, num, pct, pivots, price, sectorAr, sectorInfo, secOf, verdict, sma, tags } from './lib';
+import { PX_SORTS, isPx, cmpPx, DATA_MEMBERS, MEM_DATE, BY, META, NEWS, FLOWS, SECTORS, SHARIA, STOCKS, big, dir, isSharia, momentum, momentumLabel, nameOf, norm, num, pct, pivots, price, sectorAr, sectorInfo, secOf, verdict, sma, tags } from './lib';
 
 type Stock = any;
 const Ctx = createContext<{ open: (t: string) => void; has: (t: string) => boolean; toggle: (t: string) => void }>({ open: () => {}, has: () => false, toggle: () => {} });
@@ -77,6 +77,17 @@ function Heatmap() {
   })}</div><button type="button" className="ep-more ep-heat-more" onClick={() => setExpanded(!expanded)}>{expanded ? 'عرض أقل' : 'عرض كل الأسهم الـ36'}</button></>;
 }
 
+function InvestorFlows() {
+  const [scope,setScope]=useState('stocks');
+  if (!FLOWS) return null;
+  const nations=[['Egyptians','المصريون'],['Arab','العرب'],['Non-Arab Foreigners','الأجانب']];
+  const rows=FLOWS[scope] || [];
+  return <section className="ep-flows"><h3>حركة المستثمرين</h3><div className="ep-seg">{[['stocks','الأسهم فقط'],['all','كل السوق']].map(([k,v])=><button type="button" key={k} className={scope===k?'on':''} onClick={()=>setScope(k)}>{v}</button>)}</div>
+    <Caption>جلسة <bdi>{FLOWS.date}</bdi> · صافي التعاملات بالمليون جنيه · {scope==='all'?'يشمل الأسهم والسندات وأذون الخزانة':'الأسهم فقط، دون السندات وأذون الخزانة'}. تاريخ لقطة البورصة مطابق لإجمالي التداول الرسمي.</Caption>
+    <div className="ep-flow-grid">{nations.map(([k,n])=><div className="ep-flow-card" key={k}><h4>{n}</h4>{[['Individuals','أفراد'],['Institutions','مؤسسات']].map(([t,l])=>{const r=rows.find((r:any)=>r.nation===k&&r.type===t);return <div className="ep-flow-row" key={t}><span>{l}</span><bdi className={dir(r?.net)}>{r?`${r.net>0?'+':''}${num(r.net/1e6)}`:'—'}</bdi></div>})}</div>)}</div>
+    <Caption>آخر بيانات صحيحة محفوظة. لا تُعرض جلسة أحدث إلا بعد اجتياز فحوص الاتساق. <TextLink href={FLOWS.source}>المصدر: البورصة المصرية</TextLink></Caption></section>;
+}
+
 function Market({ openSector }: { openSector: (c: string) => void }) {
   const liquid = STOCKS.filter(s => (s.val || 0) >= 1e6);
   const up = STOCKS.filter(s => s.ch > 0).length, down = STOCKS.filter(s => s.ch < 0).length, flat = STOCKS.length - up - down;
@@ -99,6 +110,7 @@ function Market({ openSector }: { openSector: (c: string) => void }) {
       {(() => { const m = (DATA_MEMBERS.EGX33 || []).map(x => BY[x.t]).filter(Boolean); const av = m.length ? m.reduce((q, s) => q + (s.ch || 0), 0) / m.length : 0; return m.length ? <Stat label="EGX33 الشريعة" value={pct(av)} sub={`متوسط ${m.length} سهم`} d={dir(av)} onClick={() => openSector('IDX:EGX33')} /> : null; })()}
     </div>
     <section className="ep-heat-section" aria-labelledby="heat-heading"><h3 id="heat-heading">الخريطة الحرارية</h3><Caption>أكبر 36 سهماً بقيمة التداول · اللون يعبر عن تغير اليوم، وحجم المربعات متساوٍ. اضغط السهم للتفاصيل.</Caption><Heatmap /></section>
+    <InvestorFlows />
     <div className="ep-breadth" aria-label="اتساع السوق"><span className="up" style={{ flex: up }} /><span className="flat" style={{ flex: flat || 0.0001 }} /><span className="down" style={{ flex: down }} /></div>
     <div className="ep-breadth-l"><bdi className="up">{up} صاعد</bdi><bdi>{flat} ثابت</bdi><bdi className="down">{down} هابط</bdi></div>
     <Caption>أداء شهر: <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX30 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[0].perf1M)}</span></span>، <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX70 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[1].perf1M)}</span></span>، <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX100 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[2].perf1M)}</span></span>. قيمة التداول <bdi dir="ltr">{big(totalVal)}</bdi> جنيه. تصنيف الشريعة بجوار كل سهم منقول من مصفى وكاشف، وليس حكماً من هذا الموقع، والقطاعات موحدة حسب تصنيف القطاعات المنقول من OpenStockEG؛ ما لم يتحدد يظهر «غير مصنف».</Caption>
@@ -252,11 +264,12 @@ function NewsItem({ n }: { n: any }) {
   const { open } = useContext(Ctx); const s = BY[n.t];
   return <div className="ep-news">
     <div className="ep-news-top"><span className="ep-tag">{n.cat}</span><bdi className="ep-sub">{n.ts}</bdi></div>
-    <div className="ep-news-t">{n.title}</div>
+    <div className="ep-news-t">{n.title}</div><p className="ep-news-summary">{n.sum}</p>
+    {n.body && <details className="ep-disclosure-body"><summary>نص الإفصاح</summary><p>{n.body}</p></details>}
     <div className="ep-news-f">
       {s ? <button type="button" className="ep-chip" onClick={() => open(s.t)}><bdi className="ep-code">{s.t}</bdi><span>{nameOf(s)}</span><span className="ep-sub">{secOf(s)}</span></button> : n.t ? <bdi className="ep-code">{n.t}</bdi> : null}
       <span className="ep-sub">{n.src}</span>
-      <TextLink href={n.u}>فتح الخبر</TextLink>
+      <TextLink href={n.u}>المصدر الرسمي</TextLink>
     </div>
   </div>;
 }
@@ -267,7 +280,7 @@ function News({ watch }: { watch: string[] }) {
   return <>
     <div className="ep-control-pair">    <ChoiceRow label="النوع" value={cat} onChange={v => { setCat(v); setMore(false); }} options={CATS.map(c => ({ value: c, label: c }))} />
     <ChoiceRow label="النطاق" value={scope} onChange={v => { setScope(v); setMore(false); }} options={[{ value: 'all', label: 'كل الشركات' }, { value: 'watch', label: 'أسهمي' }, { value: 'sh', label: 'أسهم الشريعة' }]} /></div>
-    <Caption>{list.length} خبر وإفصاح من آخر أيام. إفصاحات البورصة المصرية وأخبار الشركات عبر marketmakerseg.com، والرابط يفتح الخبر الأصلي عندهم.</Caption>
+    <Caption>{list.length} إفصاح رسمي من البورصة المصرية. النص من المصدر الرسمي، وزر المصدر الرسمي يفتح صفحة الإفصاح على موقع البورصة.</Caption>
     <div className="ep-list">{shown.map(n => <NewsItem key={n.u} n={n} />)}</div>
     {list.length > 20 && !more && <button type="button" className="ep-more" onClick={() => setMore(true)}>عرض الكل ({list.length})</button>}
     {list.length === 0 && <Callout title="لا أخبار" tone="note">لا توجد أخبار تطابق هذا الاختيار في آخر الأيام.</Callout>}

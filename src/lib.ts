@@ -4,6 +4,7 @@ export const SECTORS: any[] = DATA.sectors;
 const SEC: Record<string, any> = Object.fromEntries(SECTORS.map((x: any) => [x.code, x]));
 export const sectorAr = (code?: string) => (code && SEC[code] ? SEC[code].ar : 'غير مصنف');
 export const sectorInfo = (code?: string) => (code ? SEC[code] : undefined);
+export const FLOWS: any = DATA.flows;
 export const NEWS: any[] = DATA.news;
 export const norm = (x: string) => (x || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
 export type Stock = any;

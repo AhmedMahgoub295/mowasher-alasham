@@ -59,7 +59,8 @@ for a,b in sh:
 idx=r(e['sector_idx']) if e['sector_idx'] else []
 news=[{k:v for k,v in n.items() if k!='sum'} | {'sum':n['sum'][:160]} for n in e['news']]
 mem=json.load(open('members.json',encoding='utf-8')) if os.path.exists('members.json') else {}
+official=json.load(open('official.json',encoding='utf-8')) if os.path.exists('official.json') else {}
 mem=dict(mem); mem['EGX33']=[{'t':t} for t,v in ext['k'].items() if v.get('egx33') and t in {x['name'] for x in d['stocks']}]
-out={'members':mem,'meta':{'asof':d['meta']['asof'],'session':d['meta']['session'],'indices':r(d['meta']['indices'])},'stocks':stocks,'sharia':sh_out,'sectors':[{**x,**({k:i[k] for k in ('close','chg')} if (i:=next((q for q in idx if q['code']==x['code']),None)) else {})} for x in names],'news':news}
+out={'members':mem,'meta':{'asof':d['meta']['asof'],'session':d['meta']['session'],'indices':r(d['meta']['indices'])},'stocks':stocks,'sharia':sh_out,'sectors':[{**x,**({k:i[k] for k in ('close','chg')} if (i:=next((q for q in idx if q['code']==x['code']),None)) else {})} for x in names],'news':news,'flows':official.get('flows'),'officialNewsFetchedAt':official.get('newsFetchedAt')}
 open('../src/data.ts','w',encoding='utf-8').write('export const DATA: any = '+json.dumps(out,ensure_ascii=False,separators=(',',':'))+';\n')
 print(len(stocks),len(sh_out),len(out['sectors']),len(news))
