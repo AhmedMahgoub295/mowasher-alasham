@@ -54,9 +54,9 @@ function StockRow({ s, extra }: { s: Stock; extra?: React.ReactNode }) {
   </div>;
 }
 
-function StockResults({ rows, children, complianceOnly = false }: { rows: Stock[]; children: React.ReactNode; complianceOnly?: boolean }) {
+function StockResults({ rows, children, complianceOnly = false, hideStar = false }: { rows: Stock[]; children: React.ReactNode; complianceOnly?: boolean; hideStar?: boolean }) {
   const { open } = useContext(Ctx);
-  return <Results complianceOnly={complianceOnly} rows={rows} open={open} star={s => <Star t={s.t} />} verdict={s => <Verdict s={s} />}>{children}</Results>;
+  return <Results complianceOnly={complianceOnly} hideStar={hideStar} rows={rows} open={open} star={s => <Star t={s.t} />} verdict={s => <Verdict s={s} />}>{children}</Results>;
 }
 
 function Stat({ label, value, sub, d, onClick }: { label: string; value: string; sub?: string; d?: string; onClick?: () => void }) {
@@ -161,7 +161,7 @@ function Watch({ list, add }: { list: string[]; add: (ts: string[]) => void }) {
   return <>
     <div className="ep-grid3"><Stat label="أسهم المتابعة" value={String(items.length)} /><Stat label="متوسط التغير" value={pct(avg)} d={dir(avg)} /><Stat label="صاعد / هابط" value={items.filter(s => s.ch > 0).length + ' / ' + items.filter(s => s.ch < 0).length} /></div>
     <ChoiceRow label="الترتيب" value={sort} onChange={setSort} options={[{ value: 'add', label: 'ترتيب الإضافة' }, ...PX_SORTS, { value: 'mo', label: 'الزخم' }]} />
-    <StockResults rows={rows}>    <div className="ep-list">{rows.map(s => { const m = momentum(s); return <StockRow key={s.t} s={s} extra={<span className="ep-sub">زخم {m}/100 ({momentumLabel(m)}) · RSI <bdi>{num(s.rsi, 0)}</bdi></span>} />; })}</div></StockResults>
+    <StockResults hideStar rows={rows}>    <div className="ep-list">{rows.map(s => { const m = momentum(s); return <StockRow key={s.t} s={s} extra={<span className="ep-sub">زخم {m}/100 ({momentumLabel(m)}) · RSI <bdi>{num(s.rsi, 0)}</bdi></span>} />; })}</div></StockResults>
     <Caption>اضغط النجمة بجانب السهم لإزالته. القائمة محفوظة على هذا المتصفح فقط ولا تُرسل لأحد.</Caption>
   </>;
 }
