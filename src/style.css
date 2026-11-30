@@ -422,3 +422,8 @@ input[type=number],.ep-numeric input{min-height:38px}
 .ep-tabs{margin:2px 0 8px}
 .ep-hero{margin-bottom:6px}
 .ep-grid3{margin-top:4px}
+@media(max-width:520px){.file-card{row-gap:8px!important;gap:8px!important;padding-top:12px!important}}
+.ep-hero{margin-bottom:2px}
+.ep-global-tape{margin-bottom:2px}
+.ep-search{margin-bottom:4px}
+.ep-tabs{margin:0 0 6px}
