@@ -197,3 +197,6 @@ bdi[dir="ltr"] { display: inline-block; direction: ltr; unicode-bidi: isolate; }
 .ep-clock-s { margin-inline-start: auto; font-size: 12px; font-weight: 600; color: var(--ds-ink-2); display: inline-flex; align-items: center; gap: 6px; }
 .ep-clock-s::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #9a9495; }
 .ep-clock-s.on { color: #178a5b; } .ep-clock-s.on::before { background: #178a5b; box-shadow: 0 0 0 3px rgb(23 138 91 / .2); }
+.ep-tag.ok { background: rgb(23 138 91 / .12); color: #178a5b; }
+.ep-tag.no { background: rgb(217 52 63 / .12); color: var(--ds-red); }
+:root[data-ep="dark"] .ep-tag.ok { background: rgb(63 212 154 / .16); color: #3fd49a; }

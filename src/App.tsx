@@ -97,26 +97,60 @@ function Watch({ list, add }: { list: string[]; add: (ts: string[]) => void }) {
   </>;
 }
 
+const SH_FILTERS = [
+  { value: 'all', label: 'الكل' }, { value: 'both', label: 'متفق عليه' }, { value: 'mus', label: 'مصفى فقط' }, { value: 'kas', label: 'كاشف فقط' },
+  { value: 'pure', label: 'نقي' }, { value: 'semi', label: 'شبه نقي' }, { value: 'egx33', label: 'EGX33' }, { value: 'naskh', label: 'نسك' },
+];
+const shMus = (x: any) => x.m === 'Halal';
+const shKas = (x: any) => !!(x.k && x.k.ok);
+function shMatch(x: any, f: string) {
+  if (f === 'both') return shMus(x) && shKas(x);
+  if (f === 'mus') return shMus(x) && !shKas(x);
+  if (f === 'kas') return shKas(x) && !shMus(x);
+  if (f === 'pure') return x.k?.grade === 'نقي';
+  if (f === 'semi') return x.k?.grade === 'شبه نقي';
+  if (f === 'egx33') return !!x.k?.egx33;
+  if (f === 'naskh') return !!x.k?.naskh;
+  return true;
+}
+function shTags(x: any): { t: string; c?: string }[] {
+  const o: { t: string; c?: string }[] = [];
+  o.push(x.m ? { t: 'مصفى: ' + (x.m === 'Halal' ? 'متوافق' : x.m === 'Not Halal' ? 'غير متوافق' : x.m), c: x.m === 'Halal' ? 'ok' : 'no' } : { t: 'مصفى: لا بيانات' });
+  o.push(shKas(x) ? { t: 'كاشف: متوافق', c: 'ok' } : { t: 'كاشف: غير مدرج في المتوافق' });
+  if (x.k?.grade) o.push({ t: x.k.grade, c: 'ok' });
+  if (x.k && x.k.pur !== undefined) o.push({ t: 'تطهير ' + num(x.k.pur, 2) + '%' });
+  if (x.k?.egx33) o.push({ t: 'EGX33' });
+  if (x.k?.naskh) o.push({ t: 'نسك' });
+  return o;
+}
 function Sharia() {
-  const [sort, setSort] = useState('ch');
-  const rows = SHARIA.map(x => ({ x, s: BY[x.t] }));
+  const [sort, setSort] = useState('ch'); const [flt, setFlt] = useState('all');
+  const all = SHARIA.map(x => ({ x, s: BY[x.t] }));
+  const rows = all.filter(r => shMatch(r.x, flt));
   const found = rows.filter(r => r.s).map(r => r.s);
   const missing = rows.filter(r => !r.s);
+  const byT: Record<string, any> = Object.fromEntries(SHARIA.map(x => [x.t, x]));
   const sorted = [...found].sort((a, b) => sort === 'ch' ? b.ch - a.ch : sort === 'mo' ? momentum(b) - momentum(a) : sort === 'val' ? (b.val || 0) - (a.val || 0) : (b.rk || 0) - (a.rk || 0));
-  const up = found.filter(s => s.ch > 0).length, down = found.filter(s => s.ch < 0).length;
-  const avg = found.reduce((a, s) => a + s.ch, 0) / found.length;
+  const allFound = all.filter(r => r.s).map(r => r.s);
+  const up = allFound.filter(s => s.ch > 0).length, down = allFound.filter(s => s.ch < 0).length;
+  const avg = allFound.reduce((a, s) => a + s.ch, 0) / (allFound.length || 1);
+  const cnt = (f: string) => all.filter(r => shMatch(r.x, f)).length;
   return <>
-    <div className="ep-grid3"><Stat label="أسهم قائمتك" value={String(SHARIA.length)} sub={found.length + ' بياناتها متاحة'} /><Stat label="متوسط التغير" value={pct(avg)} d={dir(avg)} /><Stat label="صاعد / هابط" value={up + ' / ' + down} /></div>
-    <Callout title="عن القائمة" tone="note">القائمة هي قائمتك أنت (45 سهماً). الموقع لا يصدر حكماً شرعياً على أي سهم، ولا يضيف أسهماً خارجها.</Callout>
+    <div className="ep-grid3"><Stat label="أسهم قائمتك" value={String(SHARIA.length)} sub={allFound.length + ' بياناتها متاحة'} /><Stat label="متوسط التغير" value={pct(avg)} d={dir(avg)} /><Stat label="صاعد / هابط" value={up + ' / ' + down} /></div>
+    <Callout title="عن التصنيفات" tone="note">القائمة قائمتك أنت (45 سهماً). التصنيفات المعروضة منقولة كما هي من موقعي <TextLink href="https://musaffa.com/stock-screener/eg/">مصفى</TextLink> و<TextLink href="https://kasheif.com/">كاشف</TextLink> وهما يختلفان في المنهجية، وليست حكماً شرعياً من هذا الموقع. «غير مدرج في كاشف» تعني أن السهم غير موجود في قائمة كاشف المتوافقة، وليست حكماً بعدم التوافق. راجع المصدر وجهة الفتوى قبل أي قرار.</Callout>
+    <ChoiceRow label="التصنيف" value={flt} onChange={setFlt} options={SH_FILTERS.map(o => ({ value: o.value, label: o.value === 'all' ? o.label : `${o.label} (${cnt(o.value)})` }))} />
     <ChoiceRow label="ترتيب القائمة" value={sort} onChange={setSort} options={[{ value: 'ch', label: 'التغير' }, { value: 'mo', label: 'الزخم' }, { value: 'val', label: 'السيولة' }, { value: 'rk', label: 'القوة النسبية' }]} />
+    <Caption>{sorted.length} سهم بحسب التصنيف المختار.</Caption>
+    {sorted.length === 0 && <Callout title="لا أسهم" tone="note">لا يوجد سهم في قائمتك بهذا التصنيف.</Callout>}
     <div className="ep-list">{sorted.map(s => {
-      const m = momentum(s); const tg = tags(s).slice(0, 3);
+      const m = momentum(s); const x = byT[s.t]; const tg = shTags(x);
       return <StockRow key={s.t} s={s} extra={<>
+        <span className="ep-tags">{tg.map(q => <span key={q.t} className={'ep-tag ' + (q.c || '')}>{q.t}</span>)}</span>
         <span className="ep-sub">زخم {m}/100 ({momentumLabel(m)}) · RSI <bdi>{num(s.rsi, 0)}</bdi> · سيولة {big(s.val)} جنيه</span>
-        {tg.length > 0 && <span className="ep-tags">{tg.map(x => <span key={x} className="ep-tag">{x}</span>)}</span>}
       </>} />;
     })}</div>
-    {missing.length > 0 && <Callout title="بدون بيانات" tone="warning">{missing.map(r => `${r.x.ar} (${r.x.t}، ${sectorAr(r.x.sec)})`).join('، ')}: غير موجود في مصدر البيانات اليوم، ربما تغير رمزه أو تم إيقافه.</Callout>}
+    {missing.length > 0 && <Callout title="بدون بيانات" tone="warning">{missing.map(r => `${r.x.ar} (${r.x.t}، ${sectorAr(r.x.sec)})`).join('، ')}: غير موجود في مصدر الأسعار اليوم، ربما تغير رمزه أو تم إيقافه.</Callout>}
+    <Caption>مصدر التصنيفات: مصفى (musaffa.com) وكاشف (kasheif.com)، آخر تحديث مع بيانات السوق. نسبة التطهير ودرجة النقاء من كاشف.</Caption>
   </>;
 }
 
@@ -166,7 +200,7 @@ function News({ watch }: { watch: string[] }) {
   const shown = more ? list : list.slice(0, 20);
   return <>
     <ChoiceRow label="النوع" value={cat} onChange={v => { setCat(v); setMore(false); }} options={CATS.map(c => ({ value: c, label: c }))} />
-    <ChoiceRow label="النطاق" value={scope} onChange={v => { setScope(v); setMore(false); }} options={[{ value: 'all', label: 'كل الشركات' }, { value: 'watch', label: 'متابعتي' }, { value: 'sh', label: 'قائمة الشريعة' }]} />
+    <ChoiceRow label="النطاق" value={scope} onChange={v => { setScope(v); setMore(false); }} options={[{ value: 'all', label: 'كل الشركات' }, { value: 'watch', label: 'قائمة المتابعة' }, { value: 'sh', label: 'قائمة الشريعة' }]} />
     <Caption>{list.length} خبر وإفصاح من آخر أيام. إفصاحات البورصة المصرية وأخبار الشركات عبر marketmakerseg.com، والرابط يفتح الخبر الأصلي عندهم.</Caption>
     <div className="ep-list">{shown.map(n => <NewsItem key={n.u} n={n} />)}</div>
     {list.length > 20 && !more && <button type="button" className="ep-more" onClick={() => setMore(true)}>عرض الكل ({list.length})</button>}
@@ -400,7 +434,7 @@ function Paragraph2({ s, pos }: { s: Stock; pos: number | null }) {
   return <p className="ep-para">{nameOf(s)} (<bdi>{s.t}</bdi>) سهم في قطاع {sec}، آخر سعر <bdi>{price(s.c)}</bdi> جنيه ({pct(s.ch)} اليوم).{s.p1m !== undefined ? ` خلال شهر ${s.p1m >= 0 ? 'ارتفع' : 'انخفض'} ${Math.abs(s.p1m).toFixed(1)}% مقابل ${pct(META.indices[0].perf1M)} لمؤشر EGX30.` : ''}{pos !== null ? ` يتداول عند ${pos}% من نطاق 52 أسبوع (${num(s.l52)} إلى ${num(s.h52)}).` : ''}{s.rsi ? ` مؤشر RSI ${num(s.rsi, 1)}.` : ''} وصف آلي من بيانات السوق، وليس توصية.</p>;
 }
 
-const TABS = [{ v: 'market', l: 'السوق' }, { v: 'watch', l: 'متابعتي' }, { v: 'sharia', l: 'قائمة الشريعة' }, { v: 'sectors', l: 'القطاعات' }, { v: 'fin', l: 'التحليل المالي' }, { v: 'news', l: 'الأخبار والإفصاحات' }, { v: 'screener', l: 'الفاحص' }, { v: 'tools', l: 'أدوات' }];
+const TABS = [{ v: 'market', l: 'السوق' }, { v: 'watch', l: 'قائمة المتابعة' }, { v: 'sharia', l: 'قائمة الشريعة' }, { v: 'sectors', l: 'القطاعات' }, { v: 'fin', l: 'التحليل المالي' }, { v: 'news', l: 'الأخبار والإفصاحات' }, { v: 'screener', l: 'الفاحص' }, { v: 'tools', l: 'أدوات' }];
 
 function Tape({ watch }: { watch: string[] }) {
   const { open } = useContext(Ctx);
@@ -453,7 +487,7 @@ function Fin({ watch }: { watch: string[] }) {
   const rows = more ? withVal : withVal.slice(0, 15);
   const med = (k: (s: any) => any) => { const v = pool.map(k).filter(x => x !== undefined && x !== null && !isNaN(x)).sort((a: number, b: number) => a - b); return v.length ? v[Math.floor(v.length / 2)] : undefined; };
   return <>
-    <ChoiceRow label="النطاق" value={scope} onChange={v => { setScope(v); setMore(false); }} options={[{ value: 'sharia', label: 'قائمة الشريعة' }, { value: 'watch', label: 'متابعتي' }, { value: 'all', label: 'كل السوق' }]} />
+    <ChoiceRow label="النطاق" value={scope} onChange={v => { setScope(v); setMore(false); }} options={[{ value: 'sharia', label: 'قائمة الشريعة' }, { value: 'watch', label: 'قائمة المتابعة' }, { value: 'all', label: 'كل السوق' }]} />
     <ChoiceRow label="الترتيب" value={sort} onChange={v => { setSort(v); setMore(false); }} options={Object.entries(FIN_SORTS).map(([k, x]) => ({ value: k, label: x.l }))} />
     <div className="ep-grid3">
       <Stat label="وسيط P/E" value={num(med(s => (s.pe > 0 ? s.pe : undefined)), 1)} />
@@ -542,6 +576,6 @@ export function App() {
     {s ? <Detail s={s} back={() => setSel(null)} /> : selSec ? <SectorDetail code={selSec} back={() => setSelSec(null)} /> :
       tab === 'market' ? <Market /> : tab === 'watch' ? <Watch list={watch} add={addMany} /> : tab === 'sharia' ? <Sharia /> : tab === 'sectors' ? <Sectors openSector={setSelSec} /> : tab === 'fin' ? <Fin watch={watch} /> : tab === 'news' ? <News watch={watch} /> : tab === 'screener' ? <Screener /> : <Tools />}
     {(watchSaved.message || themeSaved.message) && <Caption>{watchSaved.message || themeSaved.message}</Caption>}
-    <Closing>المصادر: أسعار ومؤشرات EGX من TradingView، الأسعار التاريخية من Yahoo Finance، أسماء وتصنيف ومؤشرات القطاعات من openstockeg.com/sectors، والأخبار والإفصاحات من marketmakerseg.com. بيانات مجانية قد تتأخر أو تختلف عن وسيطك. للمعلومات فقط وليست توصية بشراء أو بيع.</Closing>
+    <Closing>المصادر: أسعار ومؤشرات EGX من TradingView، الأسعار التاريخية من Yahoo Finance، أسماء وتصنيف ومؤشرات القطاعات من openstockeg.com/sectors، وتصنيفات الشريعة من مصفى وكاشف، والأخبار والإفصاحات من marketmakerseg.com. بيانات مجانية قد تتأخر أو تختلف عن وسيطك. للمعلومات فقط وليست توصية بشراء أو بيع.</Closing>
   </FileCard></Ctx.Provider>;
 }

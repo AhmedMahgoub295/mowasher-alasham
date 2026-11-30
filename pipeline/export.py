@@ -22,10 +22,16 @@ for s in d['stocks']:
     if fu: o['f']=fu
     stocks.append(o)
 sh=[l.split(' ',1) for l in open('sharia_list.txt',encoding='utf-8').read().strip().split('\n')]
+import os
+ext=json.load(open('sharia_ext.json',encoding='utf-8')) if os.path.exists('sharia_ext.json') else {'k':{},'m':{}}
 sh_out=[]
 for a,b in sh:
     m=smap.get(a) or {}
-    sh_out.append({'t':a,'ar':b,'sec':en2code.get(m.get('en'),''),'en':m.get('en','')})
+    x={'t':a,'ar':b,'sec':en2code.get(m.get('en'),''),'en':m.get('en','')}
+    k=ext['k'].get(a)
+    if k: x['k']={q:k[q] for q in ('pur','grade','fs','egx33','naskh') if k.get(q) not in (None,'',False)}; x['k']['ok']=1
+    if ext['m'].get(a): x['m']=ext['m'][a]
+    sh_out.append(x)
 idx=r(e['sector_idx']) if e['sector_idx'] else []
 news=[{k:v for k,v in n.items() if k!='sum'} | {'sum':n['sum'][:160]} for n in e['news']]
 out={'meta':{'asof':d['meta']['asof'],'session':d['meta']['session'],'indices':r(d['meta']['indices'])},'stocks':stocks,'sharia':sh_out,'sectors':[{**x,**({k:i[k] for k in ('close','chg')} if (i:=next((q for q in idx if q['code']==x['code']),None)) else {})} for x in names],'news':news}
