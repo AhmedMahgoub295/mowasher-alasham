@@ -273,11 +273,10 @@ function NewsItem({ n }: { n: any }) {
   return <div className="ep-news">
     <div className="ep-news-top"><span className="ep-tag">{n.cat}</span><bdi className="ep-sub">{n.ts}</bdi></div>
     <div className="ep-news-t"><span>{n.title}</span>{n.u && <a className="ep-news-go" href={n.u} target="_blank" rel="noopener noreferrer" aria-label="فتح الخبر في المصدر الرسمي">↗</a>}</div>
-    {n.body && <details className="ep-disclosure-body"><summary>نص الإفصاح</summary><p>{n.body}</p></details>}
+    {n.body && <details className="ep-disclosure-body"><summary><span>نص الإفصاح</span>{n.u && <a className="k-link ep-disc-src" href={n.u} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}>المصدر الرسمي</a>}</summary><p>{n.body}</p></details>}
     <div className="ep-news-f">
       {s ? <button type="button" className="ep-chip" onClick={() => open(s.t)}><bdi className="ep-code">{s.t}</bdi><span>{nameOf(s)}</span><span className="ep-sub">{secOf(s)}</span></button> : n.t ? <bdi className="ep-code">{n.t}</bdi> : null}
       <span className="ep-sub">{n.src}</span>
-      <TextLink href={n.u}>المصدر الرسمي</TextLink>
     </div>
   </div>;
 }
