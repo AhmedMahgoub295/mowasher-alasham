@@ -190,3 +190,10 @@ main.file-card { row-gap: 14px !important; gap: 14px !important; padding-top: 20
 .ep-breadth-l { margin-top: 4px; }
 bdi[dir="ltr"] { display: inline-block; direction: ltr; unicode-bidi: isolate; }
 .ep-row-main { gap: 2px; }
+.ep-theme { width: 44px; min-width: 44px; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; }
+.ep-clock { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; padding: 10px 14px; border: 1px solid var(--ds-hairline); border-radius: 14px; background: var(--ds-muted); }
+.ep-clock-t { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace !important; font-size: 26px; font-weight: 600; letter-spacing: .02em; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.ep-clock-d { font-size: 13px; color: var(--ds-ink-2); }
+.ep-clock-s { margin-inline-start: auto; font-size: 12px; font-weight: 600; color: var(--ds-ink-2); display: inline-flex; align-items: center; gap: 6px; }
+.ep-clock-s::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #9a9495; }
+.ep-clock-s.on { color: #178a5b; } .ep-clock-s.on::before { background: #178a5b; box-shadow: 0 0 0 3px rgb(23 138 91 / .2); }

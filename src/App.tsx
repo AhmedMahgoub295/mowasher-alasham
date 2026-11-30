@@ -376,6 +376,7 @@ function Detail({ s, back }: { s: Stock; back: () => void }) {
     {tg.length > 0 && <div className="ep-tags big">{tg.map(x => <span key={x} className="ep-tag">{x}</span>)}</div>}
     <Group label="لقطة السوق" heading="سيولة ونطاق السعر"><Snapshot s={s} /></Group>
     <Group label="تسعة فحوصات" heading="قراءة السهم"><Checks s={s} /></Group>
+    <Group label="أرقام مالية" heading="التحليل المالي"><FinBlock s={s} /></Group>
     {s.chart && <Group label="مقارنة" heading="السهم مقابل السوق والقطاع"><VsChart s={s} /></Group>}
     <Group label="مؤشرات فنية" heading="المؤشرات الفنية"><Technicals s={s} /></Group>
     <Group label="مستويات" heading="الدعم والمقاومة">
@@ -399,7 +400,7 @@ function Paragraph2({ s, pos }: { s: Stock; pos: number | null }) {
   return <p className="ep-para">{nameOf(s)} (<bdi>{s.t}</bdi>) سهم في قطاع {sec}، آخر سعر <bdi>{price(s.c)}</bdi> جنيه ({pct(s.ch)} اليوم).{s.p1m !== undefined ? ` خلال شهر ${s.p1m >= 0 ? 'ارتفع' : 'انخفض'} ${Math.abs(s.p1m).toFixed(1)}% مقابل ${pct(META.indices[0].perf1M)} لمؤشر EGX30.` : ''}{pos !== null ? ` يتداول عند ${pos}% من نطاق 52 أسبوع (${num(s.l52)} إلى ${num(s.h52)}).` : ''}{s.rsi ? ` مؤشر RSI ${num(s.rsi, 1)}.` : ''} وصف آلي من بيانات السوق، وليس توصية.</p>;
 }
 
-const TABS = [{ v: 'market', l: 'السوق' }, { v: 'watch', l: 'متابعتي' }, { v: 'sharia', l: 'قائمة الشريعة' }, { v: 'sectors', l: 'القطاعات' }, { v: 'news', l: 'الأخبار والإفصاحات' }, { v: 'screener', l: 'الفاحص' }, { v: 'tools', l: 'أدوات' }];
+const TABS = [{ v: 'market', l: 'السوق' }, { v: 'watch', l: 'متابعتي' }, { v: 'sharia', l: 'قائمة الشريعة' }, { v: 'sectors', l: 'القطاعات' }, { v: 'fin', l: 'التحليل المالي' }, { v: 'news', l: 'الأخبار والإفصاحات' }, { v: 'screener', l: 'الفاحص' }, { v: 'tools', l: 'أدوات' }];
 
 function Tape({ watch }: { watch: string[] }) {
   const { open } = useContext(Ctx);
@@ -425,8 +426,93 @@ function Search() {
   </div>;
 }
 
+
+const FIN_SORTS: Record<string, { l: string; f: (s: any) => number | undefined; asc?: boolean }> = {
+  mc: { l: 'القيمة السوقية', f: s => s.mc },
+  pe: { l: 'مكرر الربحية (الأقل أولاً)', f: s => (s.pe > 0 ? s.pe : undefined), asc: true },
+  dy: { l: 'عائد التوزيعات', f: s => s.f?.dy },
+  roe: { l: 'العائد على حقوق الملكية', f: s => s.f?.roe },
+  rg: { l: 'نمو الإيرادات', f: s => s.f?.rg },
+};
+function finBits(s: any): string[] {
+  const f = s.f || {}; const o: string[] = [];
+  if (s.pe > 0) o.push('P/E ' + num(s.pe, 1));
+  if (f.pb !== undefined) o.push('P/B ' + num(f.pb, 2));
+  if (f.dy !== undefined) o.push('عائد توزيع ' + num(f.dy, 2) + '%');
+  if (f.roe !== undefined) o.push('ROE ' + num(f.roe, 1) + '%');
+  if (f.nm !== undefined) o.push('هامش صافي ' + num(f.nm, 1) + '%');
+  if (f.rg !== undefined) o.push('نمو إيرادات ' + pct(f.rg));
+  return o;
+}
+function Fin({ watch }: { watch: string[] }) {
+  const [scope, setScope] = useState('sharia'); const [sort, setSort] = useState('mc'); const [more, setMore] = useState(false);
+  const pool = scope === 'sharia' ? STOCKS.filter(s => isSharia(s.t)) : scope === 'watch' ? STOCKS.filter(s => watch.includes(s.t)) : STOCKS;
+  const sd = FIN_SORTS[sort];
+  const withVal = pool.filter(s => sd.f(s) !== undefined && !isNaN(sd.f(s) as number)).sort((a, b) => sd.asc ? (sd.f(a) as number) - (sd.f(b) as number) : (sd.f(b) as number) - (sd.f(a) as number));
+  const noVal = pool.length - withVal.length;
+  const rows = more ? withVal : withVal.slice(0, 15);
+  const med = (k: (s: any) => any) => { const v = pool.map(k).filter(x => x !== undefined && x !== null && !isNaN(x)).sort((a: number, b: number) => a - b); return v.length ? v[Math.floor(v.length / 2)] : undefined; };
+  return <>
+    <ChoiceRow label="النطاق" value={scope} onChange={v => { setScope(v); setMore(false); }} options={[{ value: 'sharia', label: 'قائمة الشريعة' }, { value: 'watch', label: 'متابعتي' }, { value: 'all', label: 'كل السوق' }]} />
+    <ChoiceRow label="الترتيب" value={sort} onChange={v => { setSort(v); setMore(false); }} options={Object.entries(FIN_SORTS).map(([k, x]) => ({ value: k, label: x.l }))} />
+    <div className="ep-grid3">
+      <Stat label="وسيط P/E" value={num(med(s => (s.pe > 0 ? s.pe : undefined)), 1)} />
+      <Stat label="وسيط عائد التوزيع" value={med(s => s.f?.dy) === undefined ? '—' : num(med(s => s.f?.dy), 2) + '%'} />
+      <Stat label="وسيط ROE" value={med(s => s.f?.roe) === undefined ? '—' : num(med(s => s.f?.roe), 1) + '%'} />
+    </div>
+    <Caption>{pool.length} سهم في النطاق، منها {withVal.length} لها بيانات في هذا الترتيب{noVal > 0 ? ` و${noVal} بدون بيانات` : ''}. أرقام مالية وصفية من TradingView (آخر قوائم متاحة)، وتغطيتها ناقصة لبعض الأسهم المصرية، وقد تختلف عن تقارير الشركات. ليست توصية.</Caption>
+    {pool.length === 0 && <Callout title="لا أسهم" tone="note">قائمة المتابعة فارغة. أضف أسهماً بالنجمة أو اختر نطاقاً آخر.</Callout>}
+    <div className="ep-list">{rows.map(s => { const b = finBits(s); return <StockRow key={s.t} s={s} extra={<>
+      <span className="ep-sub">القيمة السوقية {big(s.mc)} جنيه</span>
+      {b.length > 0 && <span className="ep-tags">{b.map(x => <span key={x} className="ep-tag">{x}</span>)}</span>}
+    </>} />; })}</div>
+    {withVal.length > 15 && <button type="button" className="ep-more" onClick={() => setMore(!more)}>{more ? 'عرض أقل' : `عرض الكل (${withVal.length})`}</button>}
+  </>;
+}
+
+function FinBlock({ s }: { s: any }) {
+  const f = s.f || {};
+  const items: { label: string; value: string }[] = [];
+  const add = (l: string, v: string | undefined) => { if (v !== undefined) items.push({ label: l, value: v }); };
+  add('القيمة السوقية', s.mc ? big(s.mc) + ' جنيه' : undefined);
+  add('مكرر الربحية P/E', s.pe > 0 ? num(s.pe, 1) : undefined);
+  add('ربحية السهم EPS', f.eps !== undefined ? num(f.eps, 2) + ' جنيه' : undefined);
+  add('السعر إلى القيمة الدفترية P/B', f.pb !== undefined ? num(f.pb, 2) : undefined);
+  add('عائد التوزيعات', f.dy !== undefined ? num(f.dy, 2) + '%' : undefined);
+  add('العائد على حقوق الملكية ROE', f.roe !== undefined ? num(f.roe, 1) + '%' : undefined);
+  add('هامش صافي الربح', f.nm !== undefined ? num(f.nm, 1) + '%' : undefined);
+  add('الإيرادات (آخر 12 شهراً)', f.rv !== undefined ? big(f.rv) + ' جنيه' : undefined);
+  add('صافي الربح', f.ni !== undefined ? big(f.ni) + ' جنيه' : undefined);
+  add('نمو الإيرادات', f.rg !== undefined ? pct(f.rg) : undefined);
+  add('نمو ربحية السهم', f.eg !== undefined ? pct(f.eg) : undefined);
+  add('الدين إلى حقوق الملكية', f.de !== undefined ? num(f.de, 2) : undefined);
+  add('نسبة التداول', f.cr !== undefined ? num(f.cr, 2) : undefined);
+  if (!items.length) return <Caption>لا توجد بيانات مالية لهذا السهم في المصدر المجاني.</Caption>;
+  return <><Facts items={items} /><Caption>أرقام وصفية من TradingView وتغطيتها ناقصة لبعض الأسهم. قارنها بتقارير الشركة. ليست توصية.</Caption></>;
+}
+
+const SunI = () => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>;
+const MoonI = () => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>;
+
+function Clock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const id = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(id); }, []);
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, weekday: 'short' }).formatToParts(now);
+  const g = (t: string) => parts.find(p => p.type === t)?.value || '';
+  const time = `${g('hour')}:${g('minute')}:${g('second')}`;
+  const wd = g('weekday'); const mins = (+g('hour')) * 60 + (+g('minute'));
+  const tradingDay = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'].includes(wd);
+  const open = tradingDay && mins >= 600 && mins < 870;
+  const date = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long' }).format(now);
+  return <div className="ep-clock" aria-label="الوقت بتوقيت القاهرة">
+    <bdi className="ep-clock-t" dir="ltr">{time}</bdi>
+    <span className="ep-clock-d">{date} · توقيت القاهرة</span>
+    <span className={'ep-clock-s ' + (open ? 'on' : '')}>{open ? 'الجلسة مفتوحة (10:00 إلى 14:30)' : 'خارج ساعات الجلسة'}</span>
+  </div>;
+}
+
 export function App() {
-  const [tab, setTab] = useState('market'); const [sel, setSel] = useState<string | null>(null); const [selSec, setSelSec] = useState<string | null>(null);
+  const [tab, setTab] = useState(() => (TABS.find(t => '#' + t.v === window.location.hash) || TABS[0]).v); const [sel, setSel] = useState<string | null>(null); const [selSec, setSelSec] = useState<string | null>(null);
   const [savedTheme, setSavedTheme, themeSaved] = useLocalState('ep-theme.v1', 'light');
   const [savedWatch, setSavedWatch, watchSaved] = useLocalState<string[]>('ep-watch.v1', []);
   const [theme, setThemeS] = useState('light'); const [watch, setWatchS] = useState<string[]>([]);
@@ -447,13 +533,14 @@ export function App() {
   return <Ctx.Provider value={ctx}><FileCard lang="ar" dir="rtl">
     <div className="ep-top">
       <div><div className="ep-brand">مؤشر الأسهم</div><div className="ep-asof">آخر جلسة {META.session} · حُدّث {META.asof}</div></div>
-      <button type="button" className="ep-theme" aria-pressed={theme === 'dark'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'}</button>
+      <button type="button" className="ep-theme" aria-label={theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'} title={theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'} aria-pressed={theme === 'dark'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <SunI /> : <MoonI />}</button>
     </div>
+    <Clock />
     <Tape watch={watch} />
     <Search />
     <nav className="ep-tabs" aria-label="الأقسام">{TABS.map(t => <button key={t.v} type="button" className={tab === t.v && !s && !selSec ? 'on' : ''} aria-pressed={tab === t.v && !s && !selSec} onClick={() => goTab(t.v)}>{t.l}{t.v === 'watch' && watch.length ? ` (${watch.length})` : ''}</button>)}</nav>
     {s ? <Detail s={s} back={() => setSel(null)} /> : selSec ? <SectorDetail code={selSec} back={() => setSelSec(null)} /> :
-      tab === 'market' ? <Market /> : tab === 'watch' ? <Watch list={watch} add={addMany} /> : tab === 'sharia' ? <Sharia /> : tab === 'sectors' ? <Sectors openSector={setSelSec} /> : tab === 'news' ? <News watch={watch} /> : tab === 'screener' ? <Screener /> : <Tools />}
+      tab === 'market' ? <Market /> : tab === 'watch' ? <Watch list={watch} add={addMany} /> : tab === 'sharia' ? <Sharia /> : tab === 'sectors' ? <Sectors openSector={setSelSec} /> : tab === 'fin' ? <Fin watch={watch} /> : tab === 'news' ? <News watch={watch} /> : tab === 'screener' ? <Screener /> : <Tools />}
     {(watchSaved.message || themeSaved.message) && <Caption>{watchSaved.message || themeSaved.message}</Caption>}
     <Closing>المصادر: أسعار ومؤشرات EGX من TradingView، الأسعار التاريخية من Yahoo Finance، أسماء وتصنيف ومؤشرات القطاعات من openstockeg.com/sectors، والأخبار والإفصاحات من marketmakerseg.com. بيانات مجانية قد تتأخر أو تختلف عن وسيطك. للمعلومات فقط وليست توصية بشراء أو بيع.</Closing>
   </FileCard></Ctx.Provider>;

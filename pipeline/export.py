@@ -18,6 +18,8 @@ for s in d['stocks']:
         o['sec']=en2code.get(m['en'],'')
         if m.get('name_ar'): o['ar']=m['name_ar']
     else: o['sec']=''
+    fu=(e.get('fund') or {}).get(s['name'])
+    if fu: o['f']=fu
     stocks.append(o)
 sh=[l.split(' ',1) for l in open('sharia_list.txt',encoding='utf-8').read().strip().split('\n')]
 sh_out=[]
