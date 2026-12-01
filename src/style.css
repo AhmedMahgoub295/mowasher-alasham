@@ -516,3 +516,20 @@ input[type=number],.ep-numeric input{min-height:38px}
 /* Support group sits at the foot of the drawer, above the version line */
 .ep-dw-bottom { margin-top: auto; }
 .ep-dw-foot { margin-top: 0; padding-top: 10px; }
+
+/* phone bottom navigation bar (five fixed destinations; الفاحص stays in the drawer) */
+.ep-bnav { display: none; }
+.ep-totals { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 11px; line-height: 1.75; color: var(--ds-ink-2); }
+.ep-totals bdi { font-weight: 600; color: var(--ds-ink); }
+.ep-totals-s { opacity: .75; }
+@media (max-width: 600px) {
+  .ep-tabs { display: none !important; }
+  .ep-bnav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; position: fixed; inset-inline: 0; bottom: 0; z-index: 55; background: var(--ep-card); border-top: 1px solid var(--ds-hairline); padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -2px 14px rgb(15 27 52 / .1); }
+  .ep-bnav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 50px; padding: 3px 2px; border: 0; border-radius: 12px; background: transparent; color: var(--ds-ink-2); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .ep-bnav button.on { color: var(--ep-acc); }
+  .ep-bnav button.on .ep-bnav-i { background: color-mix(in srgb, var(--ep-acc) 12%, transparent); border-radius: 10px; }
+  .ep-bnav-i { display: flex; align-items: center; justify-content: center; padding: 2px 8px; }
+  .ep-bnav-l { line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  main.file-card { padding-bottom: 84px !important; }
+}
+:root[data-ep="dark"] .ep-bnav { background: #1b1a1c; border-top-color: #2a282b; }

@@ -155,11 +155,12 @@ function Market({ openSector }: { openSector: (c: string) => void }) {
       {META.indices.map((i: any) => <Stat key={i.name} label={i.name === 'EGX30' ? 'EGX30' : i.name === 'EGX70EWI' ? 'EGX70' : 'EGX100'} value={num(i.close, 0)} sub={pct(i.change)} d={dir(i.change)} onClick={() => openSector('IDX:' + i.name)} />)}
       {(() => { const m = (DATA_MEMBERS.EGX33 || []).map(x => BY[x.t]).filter(Boolean); const av = m.length ? m.reduce((q, s) => q + (s.ch || 0), 0) / m.length : 0; return m.length ? <Stat label="EGX33 الشريعة" value={pct(av)} sub={`متوسط ${m.length} سهم`} d={dir(av)} onClick={() => openSector('IDX:EGX33')} /> : null; })()}
     </div>
+    {(() => { const t = (META as any).totals; return t && t.value ? <div className="ep-totals" aria-label="إجمالي تداولات السوق"><span>إجمالي السوق: <bdi>{big(t.value)}</bdi> جنيه</span><span><bdi>{big(t.volume)}</bdi> سهم</span><span><bdi>{num(t.companies, 0)}</bdi> شركة</span><span><bdi>{num(t.trades, 0)}</bdi> صفقة</span><span className="ep-totals-s">بيانات البورصة المصرية</span></div> : null; })()}
     <section className="ep-heat-section" aria-labelledby="heat-heading"><h3 id="heat-heading">الخريطة الحرارية</h3><Caption>أكبر الأسهم بالقيمة السوقية، مع تصفية القطاع. الحجم يعكس القيمة السوقية واللون يعكس التغير اليومي.</Caption><Heatmap /></section>
     <InvestorFlows />
     <div className="ep-breadth" aria-label="اتساع السوق"><span className="up" style={{ flex: up }} /><span className="flat" style={{ flex: flat || 0.0001 }} /><span className="down" style={{ flex: down }} /></div>
     <div className="ep-breadth-l"><bdi className="up">{up} صاعد</bdi><bdi>{flat} ثابت</bdi><bdi className="down">{down} هابط</bdi></div>
-    <Caption>أداء شهر: <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX30 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[0].perf1M)}</span></span>، <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX70 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[1].perf1M)}</span></span>، <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX100 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[2].perf1M)}</span></span>. قيمة التداول <bdi dir="ltr">{big(totalVal)}</bdi> جنيه. تصنيف الشريعة بجوار كل سهم منقول من مصفى وكاشف، وليس حكماً من هذا الموقع، والقطاعات حسب تصنيف البورصة المصرية الرسمي؛ ما لم يتحدد يظهر «غير مصنف».</Caption>
+    <Caption>أداء شهر: <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX30 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[0].perf1M)}</span></span>، <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX70 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[1].perf1M)}</span></span>، <span dir="ltr" style={{unicodeBidi:"isolate"}}>EGX100 <span dir="ltr" style={{unicodeBidi:"isolate"}}>{pct(META.indices[2].perf1M)}</span></span>. تصنيف الشريعة بجوار كل سهم منقول من مصفى وكاشف، وليس حكماً من هذا الموقع، والقطاعات حسب تصنيف البورصة المصرية الرسمي؛ ما لم يتحدد يظهر «غير مصنف».</Caption>
     <div className="ep-seg" role="tablist">{Object.entries(lists).map(([k, v]) => <button type="button" key={k} role="tab" aria-selected={lst === k} className={lst === k ? 'on' : ''} onClick={() => setLst(k)}>{v.label}</button>)}</div>
     <div className="ep-list">{cur.rows.slice(0, 5).map(s => <StockRow key={s.t} s={s} extra={cur.ex(s)} />)}</div>
     <details className="ep-fold"><summary>عرض المزيد</summary>
@@ -464,31 +465,6 @@ function Chart({ s }: { s: Stock }) {
 
 
 function median(a: number[]) { const x = [...a].sort((p, q) => p - q); const n = x.length; return n ? (n % 2 ? x[(n - 1) / 2] : (x[n / 2 - 1] + x[n / 2]) / 2) : 0; }
-const N = 40;
-function rebasedSeries(s: Stock) {
-  const rb = (c: number[]) => { const w = c.slice(-N); return w.map(v => (v / w[0]) * 100); };
-  const withChart = STOCKS.filter(x => x.chart && x.chart.c.length >= N);
-  const mk = (list: Stock[]) => { const rs = list.map(x => rb(x.chart.c)); return Array.from({ length: N }, (_, i) => median(rs.map(r => r[i]))); };
-  const peers = withChart.filter(x => s.sec && x.sec === s.sec && x.t !== s.t);
-  return { stock: rb(s.chart.c), market: mk(withChart), sector: peers.length >= 2 ? mk(peers) : null, dates: s.chart.d.slice(-N) };
-}
-function VsChart({ s }: { s: Stock }) {
-  const r = rebasedSeries(s); const W = 640, H = 200, pad = 10;
-  const all = [...r.stock, ...r.market, ...(r.sector || [])]; const lo = Math.min(...all, 100), hi = Math.max(...all, 100);
-  const x = (i: number) => pad + (i / (N - 1)) * (W - 2 * pad), y = (v: number) => pad + (1 - (v - lo) / (hi - lo || 1)) * (H - 2 * pad);
-  const path = (a: number[]) => a.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ');
-  const last = (a: number[]) => a[a.length - 1] - 100;
-  const st = last(r.stock), mk = last(r.market), sc = r.sector ? last(r.sector) : null;
-  return <>
-    <div className="ep-chart" dir="ltr"><svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="أداء السهم مقابل السوق والقطاع">
-      <line x1={pad} x2={W - pad} y1={y(100)} y2={y(100)} className="ep-base" />
-      {r.sector && <path d={path(r.sector)} className="ep-m50" />}<path d={path(r.market)} className="ep-m20" /><path d={path(r.stock)} className="ep-px" />
-      <text x={pad} y={H - 2} className="ep-lt">{r.dates[0]}</text><text x={W - pad} y={H - 2} textAnchor="end" className="ep-lt">{r.dates[N - 1]}</text></svg>
-      <div className="ep-legend"><span><i className="px" />السهم <bdi>{pct(st)}</bdi></span><span><i className="m20" />وسيط السوق <bdi>{pct(mk)}</bdi></span>{sc !== null && <span><i className="m50" />وسيط القطاع <bdi>{pct(sc)}</bdi></span>}</div></div>
-    <Caption>آخر {N} جلسة بعد ضبط البداية عند 100. السهم {st >= mk ? 'أفضل من' : 'أضعف من'} وسيط السوق بنحو {Math.abs(st - mk).toFixed(1)} نقطة{sc !== null ? ` و${st >= sc ? 'أفضل من' : 'أضعف من'} وسيط القطاع بنحو ${Math.abs(st - sc).toFixed(1)} نقطة` : ''}. وسيط = القيمة الوسطى لكل الأسهم التي لها بيانات تاريخية ({STOCKS.filter(x => x.chart).length} سهماً).</Caption>
-  </>;
-}
-
 function checksFor(s: Stock) {
   const liquid = STOCKS.filter(x => (x.val || 0) > 0);
   const rank = [...liquid].sort((a, b) => b.val - a.val).findIndex(x => x.t === s.t) + 1;
@@ -582,16 +558,15 @@ function Detail({ s, back }: { s: Stock; back: () => void }) {
     </div>
     {tg.length > 0 && <div className="ep-tags big">{tg.map(x => <span key={x} className="ep-tag">{x}</span>)}</div>}
     <Group label="فحوصات وصفية" heading="قراءة السهم"><Checks s={s} /></Group>
-    {s.chart && <Group label="مقارنة" heading="السهم مقابل السوق والقطاع"><VsChart s={s} /></Group>}
     <Group label="مؤشرات فنية" heading="المؤشرات الفنية"><Technicals s={s} /></Group>
     <Group label="مستويات" heading="الدعم والمقاومة">
       <Facts items={[{ label: 'مقاومة 2', value: num(p.R2) }, { label: 'مقاومة 1', value: num(p.R1) }, { label: 'نقطة الارتكاز', value: num(p.P) }, { label: 'دعم 1', value: num(p.S1) }, { label: 'دعم 2', value: num(p.S2) }]} />
       <Caption>نقاط الارتكاز محسوبة من أعلى {num(s.h)} وأدنى {num(s.l)} وإغلاق {num(s.c)} لآخر جلسة، وتصلح كمرجع لجلسة الغد.{s.sup && s.res ? ` الخطوط المتقطعة في الرسم قمم وقيعان حقيقية من آخر 90 جلسة. دعم: ${(s.sup as number[]).map(v => num(v)).join('، ') || 'لا يوجد'}. مقاومة: ${(s.res as number[]).map(v => num(v)).join('، ') || 'لا يوجد'}.` : ''}</Caption>
     </Group>
     <details className="ep-fold"><summary>حاسبة حجم الصفقة</summary>    <Group label="إدارة المخاطرة" heading="حاسبة الصفقة لهذا السهم"><Caption>القيم الأولية: الدخول عند الإغلاق، وقف الخسارة عند الدعم 1، الهدف عند المقاومة 1. عدّلها كما تريد.</Caption><Calc entry0={s.c} stop0={p.S1 < s.c ? p.S1 : undefined} target0={p.R1} /></Group></details>
-    <Definitions /><Caption>مؤشرات الجلسة من TradingView، والتاريخ من Yahoo Finance. آخر جلسة {arDate(META.session)}، وقد يتأخر التاريخ عن السعر الحالي. لا توصيات شراء أو بيع.</Caption></>}
+    <Definitions /><Caption>مؤشرات الجلسة من TradingView، وتاريخ الجلسة من البورصة المصرية الرسمية. آخر جلسة {arDate(META.session)}، وقد يتأخر التاريخ عن السعر الحالي. لا توصيات شراء أو بيع.</Caption></>}
     {panel === 'news' && <><Caption>أخبار متاحة حتى جلب الموقع {META.asof}؛ ليست تغطية كاملة.</Caption>{news.length ? <div className="ep-list">{news.map(n => <NewsItem key={n.u} n={n} />)}</div> : <Callout title="لا أخبار متاحة" tone="note">لا توجد أخبار لهذا السهم ضمن الأخبار التي جُلبت، وهذا لا يعني عدم وجود إفصاحات.</Callout>}</>}
-    {panel === 'sources' && <><Group heading="مصادر البيانات وحدودها"><Caption>آخر جلسة {arDate(META.session)} · آخر جلب {META.asof}. وقت الجلب لا يثبت حداثة كل مصدر. البيانات ليست لحظية ولا توجد ضمانات لاكتمالها.</Caption><ul className="ep-source-list"><li><TextLink href="https://www.tradingview.com/">TradingView</TextLink>: الأسعار والمؤشرات واللقطات المالية. تاريخ القوائم المالية التفصيلي غير متاح لدينا لكل رقم.</li><li><TextLink href="https://finance.yahoo.com/">Yahoo Finance</TextLink>: الرسم التاريخي، وقد يتأخر جلسة ولا يغطي كل الأسهم.</li><li><TextLink href="https://beta.egx.com.eg/ar/market/market-watch">البورصة المصرية</TextLink>: أسماء الشركات وتصنيف القطاعات من جدول مراقبة السوق الرسمي بدلاً من تخمينه من وصف النشاط.</li><li><TextLink href="https://musaffa.com/stock-screener/eg/">مصفى</TextLink> و<TextLink href="https://kasheif.com/">كاشف</TextLink>: تصنيفات طرف ثالث، وليست فتوى من الموقع. غير مدرج لا يعني غير متوافق.</li><li><TextLink href="https://beta.egx.com.eg/ar/media-center?tab=disclosure">البورصة المصرية</TextLink>: الإفصاحات الرسمية بنصها وبرابط صفحة كل إفصاح، وحركة المستثمرين من صفحة المستثمرين الرسمية.</li><li>الأسواق العالمية: مؤشر ستاندرد آند بورز 500 وداو جونز الصناعي، والذهب والدولار، من TradingView. الأرقام استرشادية وقد تتأخر ولا تُعد أسعاراً لحظية.</li></ul><Verdict s={s} full /><Caption>قد تختلف البيانات عن وسيطك. راجع تقارير الشركة والمصدر الأصلي قبل أي قرار.</Caption></Group></>}
+    {panel === 'sources' && <><Group heading="مصادر البيانات وحدودها"><Caption>آخر جلسة {arDate(META.session)} · آخر جلب {META.asof}. وقت الجلب لا يثبت حداثة كل مصدر. البيانات ليست لحظية ولا توجد ضمانات لاكتمالها.</Caption><ul className="ep-source-list"><li><TextLink href="https://www.tradingview.com/">TradingView</TextLink>: الأسعار والمؤشرات واللقطات المالية. تاريخ القوائم المالية التفصيلي غير متاح لدينا لكل رقم.</li><li><TextLink href="https://beta.egx.com.eg/ar/market/indices/overview">البورصة المصرية · المؤشرات</TextLink>: مستويات المؤشرات الرسمية، وإجماليات تداولات السوق، وتاريخ آخر جلسة مكتملة.</li><li><TextLink href="https://beta.egx.com.eg/ar/market/market-watch">البورصة المصرية</TextLink>: أسماء الشركات وتصنيف القطاعات من جدول مراقبة السوق الرسمي بدلاً من تخمينه من وصف النشاط.</li><li><TextLink href="https://musaffa.com/stock-screener/eg/">مصفى</TextLink> و<TextLink href="https://kasheif.com/">كاشف</TextLink>: تصنيفات طرف ثالث، وليست فتوى من الموقع. غير مدرج لا يعني غير متوافق.</li><li><TextLink href="https://beta.egx.com.eg/ar/media-center?tab=disclosure">البورصة المصرية</TextLink>: الإفصاحات الرسمية بنصها وبرابط صفحة كل إفصاح، وحركة المستثمرين من صفحة المستثمرين الرسمية.</li><li>الأسواق العالمية: مؤشر ستاندرد آند بورز 500 وداو جونز الصناعي، والذهب والدولار، من TradingView. الأرقام استرشادية وقد تتأخر ولا تُعد أسعاراً لحظية.</li></ul><Verdict s={s} full /><Caption>قد تختلف البيانات عن وسيطك. راجع تقارير الشركة والمصدر الأصلي قبل أي قرار.</Caption></Group></>}
     </div>
   </>;
 }
@@ -754,12 +729,20 @@ function Clock() {
 }
 
 
-const SOURCES = 'المصادر: أسعار ومؤشرات EGX من TradingView، الأسعار التاريخية من Yahoo Finance، أسماء الشركات وتصنيف القطاعات من جدول مراقبة السوق في موقع البورصة المصرية، وتصنيفات الشريعة من مصفى وكاشف، والإفصاحات والأخبار وحركة المستثمرين من موقع البورصة المصرية الرسمي. بيانات مجانية قد تتأخر أو تختلف عن وسيطك. للمعلومات فقط وليست توصية بشراء أو بيع.';
+const SOURCES = 'المصادر: أسعار الأسهم والمؤشرات الفنية والأداء والقيمة السوقية من TradingView، ومستويات المؤشرات الرسمية وإجماليات تداولات السوق من موقع البورصة المصرية، وأسماء الشركات وتصنيف القطاعات من جدول مراقبة السوق في موقع البورصة المصرية، وتصنيفات الشريعة من مصفى وكاشف، والإفصاحات والأخبار وحركة المستثمرين من موقع البورصة المصرية الرسمي. بيانات مجانية قد تتأخر أو تختلف عن وسيطك. للمعلومات فقط وليست توصية بشراء أو بيع.';
+
 
 const IcoMenu = () => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>;
 const IcoX = () => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>;
 const IcoChev = () => <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>;
 const IcoBack = () => <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>;
+const BN_ICO: Record<string, any> = {
+  market: <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M6.5 20v-5.5M11.5 20V8M16.5 20v-8.5M21 20V5.5"/></svg>,
+  watch: <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.7l5.9-.9z"/></svg>,
+  sharia: <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 2.6v5.6c0 4.3-2.9 7.7-7 9.8-4.1-2.1-7-5.5-7-9.8V5.6z"/><path d="M8.8 11.8l2.2 2.2 4.2-4.2"/></svg>,
+  sectors: <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>,
+  news: <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5.5 3.5h8l5 5v12h-13z"/><path d="M13.5 3.5v5h5"/><path d="M8.5 12.5h7M8.5 16h7"/></svg>,
+};
 const IcoBook = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13A2.5 2.5 0 0 1 6.5 3z"/></svg>;
 const IcoShare = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.4 10.7l7.2-4.1M8.4 13.3l7.2 4.1"/></svg>;
 const IcoFilter = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 5h17l-6.6 7.6V19l-3.8 1.8v-8.2z"/></svg>;
@@ -970,6 +953,7 @@ export function App() {
       tab === 'market' ? <Market openSector={setSelSec} /> : tab === 'watch' ? <Watch list={watch} add={addMany} /> : tab === 'sharia' ? <Sharia /> : tab === 'sectors' ? <Sectors openSector={setSelSec} /> : tab === 'news' ? <News watch={watch} /> : <ScreenerHub watch={watch} />}
     {(watchSaved.message || themeSaved.message) && <Caption>{watchSaved.message || themeSaved.message}</Caption>}
     <Closing>{SOURCES}</Closing>
+    <nav className="ep-bnav" aria-label="التنقل السريع">{TABS.filter(t => t.v !== 'screener').map(t => { const on = tab === t.v && !s && !selSec; return <button key={t.v} type="button" className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} onClick={() => goTab(t.v)}><span className="ep-bnav-i">{BN_ICO[t.v]}</span><span className="ep-bnav-l">{t.l}{t.v === 'watch' && watch.length ? ' ' + watch.length : ''}</span></button>; })}</nav>
     {drawer && <Drawer view={drawer} setView={(v) => setDrawer(v)} close={closeDrawer} goTab={goTab} tab={tab} />}
   </FileCard></Ctx.Provider>;
 }
