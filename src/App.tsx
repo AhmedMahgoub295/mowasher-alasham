@@ -764,7 +764,7 @@ const IcoBook = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none
 const IcoShare = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.4 10.7l7.2-4.1M8.4 13.3l7.2 4.1"/></svg>;
 const IcoFilter = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 5h17l-6.6 7.6V19l-3.8 1.8v-8.2z"/></svg>;
 
-function Drawer({ view, setView, close, theme, setTheme, goTab, tab }: { view: 'list' | 'sources'; setView: (v: 'list' | 'sources') => void; close: () => void; theme: string; setTheme: (v: string) => void; goTab: (v: string) => void; tab: string }) {
+function Drawer({ view, setView, close, goTab, tab }: { view: 'list' | 'sources'; setView: (v: 'list' | 'sources') => void; close: () => void; goTab: (v: string) => void; tab: string }) {
   const panel = useRef<HTMLDivElement | null>(null);
   const [msg, setMsg] = useState('');
   useEffect(() => {
@@ -800,10 +800,6 @@ function Drawer({ view, setView, close, theme, setTheme, goTab, tab }: { view: '
       </> : <>
         <button type="button" className={'ep-dw-row' + (tab === 'screener' ? ' on' : '')} aria-current={tab === 'screener' ? 'page' : undefined} onClick={() => { close(); goTab('screener'); }}>
           <span className="ep-dw-ico t-acc"><IcoFilter /></span><span className="ep-dw-l">الفاحص</span><IcoChev />
-        </button>
-        <div className="ep-dw-sec">التفضيلات</div>
-        <button type="button" className="ep-dw-row" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-pressed={theme === 'dark'}>
-          <span className="ep-dw-ico t-pur">{theme === 'dark' ? <SunI /> : <MoonI />}</span><span className="ep-dw-l">المظهر</span><span className="ep-dw-v">{theme === 'dark' ? 'داكن' : 'فاتح'}</span>
         </button>
         <div className="ep-dw-sec">المعلومات</div>
         <button type="button" className="ep-dw-row" onClick={() => setView('sources')}>
@@ -867,6 +863,6 @@ export function App() {
       tab === 'market' ? <Market openSector={setSelSec} /> : tab === 'watch' ? <Watch list={watch} add={addMany} /> : tab === 'sharia' ? <Sharia /> : tab === 'sectors' ? <Sectors openSector={setSelSec} /> : tab === 'news' ? <News watch={watch} /> : <ScreenerHub watch={watch} />}
     {(watchSaved.message || themeSaved.message) && <Caption>{watchSaved.message || themeSaved.message}</Caption>}
     <Closing>{SOURCES}</Closing>
-    {drawer && <Drawer view={drawer} setView={(v) => setDrawer(v)} close={closeDrawer} theme={theme} setTheme={setTheme} goTab={goTab} tab={tab} />}
+    {drawer && <Drawer view={drawer} setView={(v) => setDrawer(v)} close={closeDrawer} goTab={goTab} tab={tab} />}
   </FileCard></Ctx.Provider>;
 }

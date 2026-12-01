@@ -464,7 +464,6 @@ input[type=number],.ep-numeric input{min-height:38px}
 /* --- Site drawer (phone only) --- */
 .ep-burger { display: none; }
 @media (max-width: 600px) {
-  .ep-hero .ep-theme { display: none; }
   .ep-burger { display: inline-flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; height: 44px; padding: 0; border-radius: 999px; border: 1px solid rgb(255 255 255 / .35); background: rgb(255 255 255 / .14); color: #fff; cursor: pointer; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
   .ep-burger:focus-visible { outline: 2px solid #b9ecff; outline-offset: 2px; }
 }
