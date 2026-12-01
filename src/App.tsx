@@ -910,11 +910,13 @@ function Drawer({ view, setView, close, goTab, tab }: { view: DocKey; setView: (
         {infoRows.map(k => <button key={k} type="button" className="ep-dw-row" onClick={() => setView(k)}>
           <span className={'ep-dw-ico ' + DOC_ICON[k].cls}>{DOC_ICON[k].el}</span><span className="ep-dw-l">{DOCS[k].title}</span><IcoChev />
         </button>)}
-        <div className="ep-dw-sec">الدعم</div>
-        <button type="button" className="ep-dw-row" onClick={share}>
-          <span className="ep-dw-ico t-acc"><IcoShare /></span><span className="ep-dw-l">شارك الموقع</span><IcoChev />
-        </button>
-        {msg && <p className="ep-dw-msg" role="status">{msg}</p>}
+        <div className="ep-dw-bottom">
+          <div className="ep-dw-sec">الدعم</div>
+          <button type="button" className="ep-dw-row" onClick={share}>
+            <span className="ep-dw-ico t-acc"><IcoShare /></span><span className="ep-dw-l">شارك الموقع</span><IcoChev />
+          </button>
+          {msg && <p className="ep-dw-msg" role="status">{msg}</p>}
+        </div>
         <div className="ep-dw-foot">الإصدار {__APP_VERSION__}</div>
       </>}
     </aside>

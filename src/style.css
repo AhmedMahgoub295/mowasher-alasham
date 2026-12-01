@@ -512,3 +512,7 @@ input[type=number],.ep-numeric input{min-height:38px}
 .ep-dw-cl { display: flex; gap: 8px; margin: 0 2px 9px; font-size: 13px; line-height: 1.85; color: var(--ds-ink); }
 .ep-dw-n { flex: none; min-width: 26px; padding-top: 1px; font-size: 11px; font-weight: 700; color: var(--ds-ink-2); direction: ltr; text-align: right; }
 .ep-dw-body + .ep-dw-body { margin-top: 10px; }
+
+/* Support group sits at the foot of the drawer, above the version line */
+.ep-dw-bottom { margin-top: auto; }
+.ep-dw-foot { margin-top: 0; padding-top: 10px; }
