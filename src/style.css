@@ -453,3 +453,10 @@ input[type=number],.ep-numeric input{min-height:38px}
 .ep-netbar i.down{right:50%;background:#c0392b}
 
 @media(max-width:600px){.ep-flow-grid{display:grid!important;grid-template-columns:1fr!important;gap:8px}.ep-flow-card{min-width:0}.ep-flow-row2{grid-template-columns:38px minmax(0,1fr)}}
+
+/* Hero as-of line: session date is primary, fetch time secondary */
+.ep-asof { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.ep-asof-s { font-size: 13px; font-weight: 700; letter-spacing: 0; }
+.ep-hero .ep-asof-s { color: #ffffff; }
+.ep-asof-u { font-size: 11px; font-weight: 500; opacity: .7; }
+.ep-hero .ep-asof-u { color: #b9ecff; }

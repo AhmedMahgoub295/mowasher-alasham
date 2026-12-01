@@ -784,7 +784,7 @@ export function App() {
   return <Ctx.Provider value={ctx}><FileCard lang="ar" dir="rtl">
     <Hero>
     <div className="ep-top">
-      <div><button type="button" className="ep-brand ep-home" onClick={() => { goTab('market'); try { history.replaceState(null, '', window.location.pathname); window.scrollTo?.(0, 0); } catch (e) {} }} aria-label="الصفحة الرئيسية">مؤشر الأسهم</button><div className="ep-asof">آخر جلسة {arDate(META.session)} · آخر تحديث: {arAsof(META.asof)}</div></div>
+      <div><button type="button" className="ep-brand ep-home" onClick={() => { goTab('market'); try { history.replaceState(null, '', window.location.pathname); window.scrollTo?.(0, 0); } catch (e) {} }} aria-label="الصفحة الرئيسية">مؤشر الأسهم</button><div className="ep-asof"><b className="ep-asof-s">آخر جلسة {arDate(META.session)}</b><span className="ep-asof-u">حُدّث {arAsof(META.asof)}</span></div></div>
       <button type="button" className="ep-theme" aria-label={theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'} title={theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'} aria-pressed={theme === 'dark'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <SunI /> : <MoonI />}</button>
     </div>
     <Clock />
