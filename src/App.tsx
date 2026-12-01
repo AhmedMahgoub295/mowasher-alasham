@@ -152,8 +152,9 @@ function Market({ openSector }: { openSector: (c: string) => void }) {
   const cur = lists[lst];
   return <>
     <div className="ep-grid4">
-      {META.indices.map((i: any) => <Stat key={i.name} label={i.name === 'EGX30' ? 'EGX30' : i.name === 'EGX70EWI' ? 'EGX70' : 'EGX100'} value={num(i.close, 0)} sub={pct(i.change)} d={dir(i.change)} onClick={() => openSector('IDX:' + i.name)} />)}
+      {META.indices.filter((i: any) => i.name !== 'EGX35LV').map((i: any) => <Stat key={i.name} label={i.name === 'EGX30' ? 'EGX30' : i.name === 'EGX70EWI' ? 'EGX70' : 'EGX100'} value={num(i.close, 0)} sub={pct(i.change)} d={dir(i.change)} onClick={() => openSector('IDX:' + i.name)} />)}
       {(() => { const m = (DATA_MEMBERS.EGX33 || []).map(x => BY[x.t]).filter(Boolean); const av = m.length ? m.reduce((q, s) => q + (s.ch || 0), 0) / m.length : 0; return m.length ? <Stat label="EGX33 الشريعة" value={pct(av)} sub={`متوسط ${m.length} سهم`} d={dir(av)} onClick={() => openSector('IDX:EGX33')} /> : null; })()}
+      {(() => { const lv = META.indices.find((x: any) => x.name === 'EGX35LV'); return lv ? <Stat label="EGX35-LV" value={num(lv.close, 0)} sub={pct(lv.change)} d={dir(lv.change)} /> : null; })()}
     </div>
     {(() => { const t = (META as any).totals; return t && t.value ? <div className="ep-totals" aria-label="إجمالي تداولات السوق"><span>إجمالي السوق: <bdi>{big(t.value)}</bdi> جنيه</span><span><bdi>{big(t.volume)}</bdi> سهم</span><span><bdi>{num(t.companies, 0)}</bdi> شركة</span><span><bdi>{num(t.trades, 0)}</bdi> صفقة</span><span className="ep-totals-s">بيانات البورصة المصرية</span></div> : null; })()}
     <section className="ep-heat-section" aria-labelledby="heat-heading"><h3 id="heat-heading">الخريطة الحرارية</h3><Caption>أكبر الأسهم بالقيمة السوقية، مع تصفية القطاع. الحجم يعكس القيمة السوقية واللون يعكس التغير اليومي.</Caption><Heatmap /></section>

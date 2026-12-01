@@ -8,7 +8,7 @@ def get(path):
     req = urllib.request.Request(BASE + path, headers=H)
     return json.load(urllib.request.urlopen(req, timeout=40))
 
-IDX = [('EGX30', 'CASE30'), ('EGX70EWI', 'EGX70_EWI'), ('EGX100EWI', 'EGX100_EWI')]
+IDX = [('EGX30', 'CASE30'), ('EGX70EWI', 'EGX70_EWI'), ('EGX100EWI', 'EGX100_EWI'), ('EGX35LV', 'EGX35LV')]
 out = {'fetchedAt': datetime.datetime.now().isoformat(timespec='seconds'),
        'source': BASE + '/ar/market/indices/overview', 'indices': [], 'totals': None}
 for label, name in IDX:

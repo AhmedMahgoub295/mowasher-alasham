@@ -262,7 +262,11 @@ body { background: radial-gradient(1200px 380px at 50% -120px, rgb(59 91 219 / .
 
 @media (max-width: 600px) { .ep-brand { font-size: 29px !important; } }
 .ep-grid4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 8px 0; }
-@media (min-width: 640px) { .ep-grid4 { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 640px) { .ep-grid4 { grid-template-columns: repeat(5, 1fr); } }
+@media (max-width: 639px) { .ep-grid4 > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+@media (max-width: 639px) { .ep-grid4 > :last-child:nth-child(odd) .ep-stat-l,
+  .ep-grid4 > :last-child:nth-child(odd) .ep-stat-v,
+  .ep-grid4 > :last-child:nth-child(odd) .ep-stat-s { text-align: right; } }
 
 /* hero with image background */
 .ep-hero { position: relative; overflow: hidden; border-radius: 20px; --px: 0; --py: 0; --mx: 50%; --my: 40%; background: #0b1530; box-shadow: 0 10px 28px rgb(15 27 52 / .22); isolation: isolate; }
