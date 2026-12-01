@@ -505,3 +505,10 @@ input[type=number],.ep-numeric input{min-height:38px}
 @media (max-width: 360px) { .ep-tabs button { font-size: 12px; } }
 /* Screener leaves the phone strip (it lives in the drawer there); desktop keeps it */
 @media (max-width: 600px) { .ep-tabs .ep-tab-scr { display: none; } }
+
+/* Drawer document pages */
+.ep-dw-sec2 { display: block; }
+.ep-dw-h { margin: 16px 2px 6px; font-size: 13px; font-weight: 700; color: var(--ds-ink); }
+.ep-dw-cl { display: flex; gap: 8px; margin: 0 2px 9px; font-size: 13px; line-height: 1.85; color: var(--ds-ink); }
+.ep-dw-n { flex: none; min-width: 26px; padding-top: 1px; font-size: 11px; font-weight: 700; color: var(--ds-ink-2); direction: ltr; text-align: right; }
+.ep-dw-body + .ep-dw-body { margin-top: 10px; }

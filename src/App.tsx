@@ -764,7 +764,106 @@ const IcoBook = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none
 const IcoShare = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.4 10.7l7.2-4.1M8.4 13.3l7.2 4.1"/></svg>;
 const IcoFilter = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 5h17l-6.6 7.6V19l-3.8 1.8v-8.2z"/></svg>;
 
-function Drawer({ view, setView, close, goTab, tab }: { view: 'list' | 'sources'; setView: (v: 'list' | 'sources') => void; close: () => void; goTab: (v: string) => void; tab: string }) {
+type DocSection = { h: string; items: string[] };
+type Doc = { title: string; paras?: string[]; secs?: DocSection[] };
+type DocKey = 'list' | 'sources' | 'about' | 'disclaimer' | 'privacy' | 'terms';
+
+const DOCS: Record<Exclude<DocKey, 'list'>, Doc> = {
+  sources: { title: 'المصادر الرسمية', paras: [SOURCES] },
+  about: {
+    title: 'من نحن',
+    paras: [
+      'مؤشر الأسهم موقع عربي لمتابعة البورصة المصرية: أسعار الأسهم، حركة القطاعات، الأخبار والإفصاحات، حركة المستثمرين، ومؤشرات فنية وصفية لآخر جلسة.',
+      'الموقع مستقل، وليس تابعاً للبورصة المصرية ولا لأي شركة سمسرة أو وسيط ولا لأي جهة رسمية، ولا يمثلها.',
+      'البيانات معروضة كما تصل من مصادرها، وهي مجانية وقد تتأخر. لا نقدم توصيات استثمارية ولا ننفذ عمليات تداول.',
+    ],
+  },
+  disclaimer: {
+    title: 'إخلاء المسؤولية',
+    paras: [
+      'المعلومات في هذا الموقع للعرض والمتابعة فقط، وليست نصيحة استثمارية ولا توصية بشراء أو بيع أي ورقة مالية.',
+      'البيانات قد تتأخر أو تختلف عن بيانات وسيطك، وقد تحتوي أخطاء أو نقصاً. تحقق من المصدر الرسمي قبل أي قرار.',
+      'المؤشرات الفنية وصفية لحالة السعر في الجلسات السابقة، وليست توقعاً لما سيحدث.',
+      'تصنيفات الشريعة منقولة كما هي من مصفى وكاشف، وليست فتوى.',
+      'القرار الاستثماري ومسؤوليته على المستخدم وحده.',
+    ],
+  },
+  privacy: {
+    title: 'سياسة الخصوصية',
+    secs: [
+      { h: 'نطاق هذه السياسة', items: [
+        'تنطبق هذه السياسة على موقع مؤشر الأسهم، ويُشار إليه فيما بعد بـ«الموقع»، وعلى ما يُخزَّن في متصفحك عند استخدامه.',
+        'لا يتطلب الموقع تسجيلاً ولا حساباً، ولا يجمع بيانات شخصية عن الزائر.',
+      ] },
+      { h: 'البيانات التي لا يجمعها الموقع', items: [
+        'لا يجمع الموقع أسماء ولا بريداً إلكترونياً ولا أرقام هواتف ولا أي بيانات تعريفية.',
+        'لا يستخدم الموقع أدوات تحليل للزيارات ولا تتبعاً إعلانياً ولا إعلانات، ولا يبيع أي بيانات ولا يشاركها.',
+      ] },
+      { h: 'ما يُخزَّن في متصفحك', items: [
+        'يخزّن الموقع في متصفحك محلياً ثلاثة عناصر فقط: قائمة الأسهم المفضلة، واختيار الوضع الفاتح أو الداكن، وعلم واحد لجلسة التصفح يُستخدم للتأكد من تحميل أحدث نسخة من الموقع.',
+        'تبقى هذه العناصر على جهازك، ولا تُرسل إلى الموقع ولا إلى أي طرف آخر.',
+        'يمكنك حذفها في أي وقت بمسح بيانات الموقع من إعدادات المتصفح، دون أن يتأثر استخدامك للموقع.',
+      ] },
+      { h: 'الخدمات الخارجية', items: [
+        'تعرض صفحات الأسهم رسماً بيانياً من TradingView يُحمَّل من خوادمها عند فتح الصفحة فقط.',
+        'عند تحميل الرسم يطّلع TradingView على عنوان IP الخاص بك، وقد يضع ملفات تعريف ارتباط خاصة به وفق سياسته، وذلك خارج نطاق تحكم الموقع.',
+        'لا تُحمَّل أي خدمة خارجية في بقية صفحات الموقع.',
+      ] },
+      { h: 'الاستضافة', items: [
+        'يُستضاف الموقع على GitHub Pages، وقد تسجّل خوادم الاستضافة بيانات تقنية معتادة عن الطلبات وفق سياسة GitHub.',
+      ] },
+      { h: 'تعديل هذه السياسة', items: [
+        'قد تُحدَّث هذه السياسة عند تغيّر الخدمات أو المتطلبات، ويُعمل بالنسخة المنشورة على الموقع من تاريخ نشرها.',
+      ] },
+    ],
+  },
+  terms: {
+    title: 'الشروط والأحكام',
+    secs: [
+      { h: 'قبول الشروط', items: [
+        'استخدامك للموقع يعني موافقتك على هذه الشروط. وإن لم توافق عليها فلا تستخدم الموقع.',
+      ] },
+      { h: 'طبيعة الخدمة', items: [
+        'الموقع أداة عرض ومتابعة لمعلومات سوق البورصة المصرية، ولا يقدّم توصيات استثمارية ولا ينفّذ عمليات تداول.',
+        'البيانات معروضة كما تصل من مصادرها، وقد تكون متأخرة أو ناقصة، ولا تصلح أساساً وحيداً لأي قرار.',
+      ] },
+      { h: 'الخدمة كما هي', items: [
+        'يُقدَّم الموقع ومحتواه كما هو، دون أي ضمان صريح أو ضمني.',
+        'لا يضمن الموقع استمرار توفره ولا دقة البيانات ولا اكتمالها ولا خلوه من الأخطاء أو الانقطاع.',
+        'للموقع أن يوقف الخدمة أو يعدّلها في أي وقت.',
+      ] },
+      { h: 'الملكية الفكرية والاستخدام المسموح', items: [
+        'تصميم الموقع ونصوصه وأدواته مملوكة للموقع، ولا يجوز نسخها أو إعادة نشرها دون إذن.',
+        'لا يجوز بيع بيانات الموقع ولا استخدامها تجارياً ولا إعادة توزيعها ولا سحبها آلياً بشكل مكثف.',
+        'يُسمح بالاستخدام الشخصي غير التجاري.',
+      ] },
+      { h: 'الروابط الخارجية', items: [
+        'قد يتضمن الموقع روابط إلى مواقع أخرى، وتخضع تلك المواقع لشروطها وسياساتها الخاصة، ولا يتحمل الموقع مسؤوليتها.',
+      ] },
+      { h: 'التعديل والإيقاف', items: [
+        'يحق للموقع تعديل هذه الشروط أو الخدمة أو إيقافها في أي وقت، ويُعمل بالنسخة المنشورة من تاريخ نشرها.',
+      ] },
+      { h: 'عدم الارتباط الرسمي', items: [
+        'الموقع مستقل، وليس تابعاً للبورصة المصرية ولا لأي جهة رسمية، ولا يمثلها، ولا تُعدّ أي إشارة إلى جهة رسمية إقراراً بشراكة أو رعاية.',
+      ] },
+    ],
+  },
+};
+
+const IcoInfo = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>;
+const IcoShield = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6z"/><path d="M12 9v4M12 16h.01"/></svg>;
+const IcoLock = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>;
+const IcoDoc = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>;
+
+const DOC_ICON: Record<string, { cls: string; el: any }> = {
+  sources: { cls: 't-teal', el: <IcoBook /> },
+  about: { cls: 't-acc', el: <IcoInfo /> },
+  disclaimer: { cls: 't-pur', el: <IcoShield /> },
+  privacy: { cls: 't-teal', el: <IcoLock /> },
+  terms: { cls: 't-acc', el: <IcoDoc /> },
+};
+
+function Drawer({ view, setView, close, goTab, tab }: { view: DocKey; setView: (v: DocKey) => void; close: () => void; goTab: (v: string) => void; tab: string }) {
   const panel = useRef<HTMLDivElement | null>(null);
   const [msg, setMsg] = useState('');
   useEffect(() => {
@@ -775,7 +874,7 @@ function Drawer({ view, setView, close, goTab, tab }: { view: 'list' | 'sources'
     panel.current?.focus();
     return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
   }, [close]);
-  useEffect(() => { setMsg(''); }, [view]);
+  useEffect(() => { setMsg(''); panel.current?.scrollTo?.(0, 0); }, [view]);
   const share = async () => {
     const url = window.location.origin + window.location.pathname;
     const nav: any = navigator;
@@ -786,6 +885,8 @@ function Drawer({ view, setView, close, goTab, tab }: { view: 'list' | 'sources'
     try { await navigator.clipboard.writeText(url); setMsg('تم نسخ رابط الموقع'); }
     catch (e) { setMsg('انسخ الرابط من شريط العنوان'); }
   };
+  const page = view === 'list' ? null : DOCS[view];
+  const infoRows: Exclude<DocKey, 'list'>[] = ['sources', 'about', 'disclaimer', 'privacy', 'terms'];
   return <>
     <div className="ep-dw-scrim" onClick={close} aria-hidden="true" />
     <aside className="ep-dw" role="dialog" aria-modal="true" aria-label="قائمة الموقع" tabIndex={-1} ref={panel}>
@@ -794,17 +895,21 @@ function Drawer({ view, setView, close, goTab, tab }: { view: 'list' | 'sources'
         <span className="ep-dw-tag">متابعة سوق البورصة المصرية</span>
         <button type="button" className="ep-dw-x" onClick={close} aria-label="إغلاق القائمة"><IcoX /></button>
       </div>
-      {view === 'sources' ? <>
-        <button type="button" className="ep-dw-back" onClick={() => setView('list')}><IcoBack /> المصادر الرسمية</button>
-        <p className="ep-dw-body">{SOURCES}</p>
+      {page ? <>
+        <button type="button" className="ep-dw-back" onClick={() => setView('list')}><IcoBack /> {page.title}</button>
+        {page.paras && page.paras.map((t, i) => <p key={i} className="ep-dw-body">{t}</p>)}
+        {page.secs && page.secs.map((sec, i) => <section key={i} className="ep-dw-sec2">
+          <h3 className="ep-dw-h">{sec.h}</h3>
+          {sec.items.map((t, j) => <div key={j} className="ep-dw-cl"><span className="ep-dw-n">{i + 1}.{j + 1}</span><span>{t}</span></div>)}
+        </section>)}
       </> : <>
         <button type="button" className={'ep-dw-row' + (tab === 'screener' ? ' on' : '')} aria-current={tab === 'screener' ? 'page' : undefined} onClick={() => { close(); goTab('screener'); }}>
           <span className="ep-dw-ico t-acc"><IcoFilter /></span><span className="ep-dw-l">الفاحص</span><IcoChev />
         </button>
         <div className="ep-dw-sec">المعلومات</div>
-        <button type="button" className="ep-dw-row" onClick={() => setView('sources')}>
-          <span className="ep-dw-ico t-teal"><IcoBook /></span><span className="ep-dw-l">المصادر الرسمية</span><IcoChev />
-        </button>
+        {infoRows.map(k => <button key={k} type="button" className="ep-dw-row" onClick={() => setView(k)}>
+          <span className={'ep-dw-ico ' + DOC_ICON[k].cls}>{DOC_ICON[k].el}</span><span className="ep-dw-l">{DOCS[k].title}</span><IcoChev />
+        </button>)}
         <div className="ep-dw-sec">الدعم</div>
         <button type="button" className="ep-dw-row" onClick={share}>
           <span className="ep-dw-ico t-acc"><IcoShare /></span><span className="ep-dw-l">شارك الموقع</span><IcoChev />
@@ -818,7 +923,7 @@ function Drawer({ view, setView, close, goTab, tab }: { view: 'list' | 'sources'
 
 export function App() {
   const [tab, setTab] = useState(() => (['#fin', '#tools'].includes(window.location.hash) ? 'screener' : (TABS.find(t => '#' + t.v === window.location.hash) || TABS[0]).v)); const [sel, setSel] = useState<string | null>(null); const [selSec, setSelSec] = useState<string | null>(() => (window.location.hash.startsWith('#idx-') ? 'IDX:' + window.location.hash.slice(5) : null));
-  const [drawer, setDrawer] = useState<null | 'list' | 'sources'>(null);
+  const [drawer, setDrawer] = useState<null | DocKey>(null);
   const closeDrawer = useCallback(() => setDrawer(null), []);
   const [savedTheme, setSavedTheme, themeSaved] = useLocalState('ep-theme.v1', 'light');
   const [savedWatch, setSavedWatch, watchSaved] = useLocalState<string[]>('ep-watch.v1', []);
