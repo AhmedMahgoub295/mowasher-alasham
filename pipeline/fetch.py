@@ -34,7 +34,22 @@ try:
     globals_=[{"name":x['s'],"ar":GNAME.get(x['s'],x['d'][1]),"close":x['d'][2],"chg":x['d'][3]} for x in gdata]
 except Exception as e:
     print("global quotes failed",e); globals_=[]
-sess=datetime.date.today().isoformat()
+def _prev_session(d):
+    d -= datetime.timedelta(days=1)
+    while d.weekday() in (4, 5):  # EGX trades Sun-Thu; Fri=4, Sat=5
+        d -= datetime.timedelta(days=1)
+    return d
+_cairo = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=2)))
+_today = _cairo.date()
+_dates = [h[-1][0] for h in hist.values() if h]
+_latest = max(_dates) if _dates else _today.isoformat()
+sess = _latest
+if sess == _today.isoformat() and (_cairo.hour, _cairo.minute) < (14, 30):
+    # today's session has not closed yet, so the last completed session is the previous trading day
+    sess = _prev_session(_today).isoformat()
+elif sess > _today.isoformat():
+    sess = _today.isoformat()
+print('session', sess, 'latest price date', _latest)
 
 today=datetime.date.today()
 def swings(h,close):
