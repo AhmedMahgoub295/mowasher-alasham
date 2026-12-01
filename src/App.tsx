@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Callout, Caption, Closing, Facts, FileCard, Group, ChoiceRow, TextField, TextLink, useLocalState } from './kit';
 import { Results, RangeFields, rangeMatch, Definitions, Bounds } from './research-ui';
 import heroUrl from './assets/hero.jpg';
@@ -753,8 +753,77 @@ function Clock() {
   </div>;
 }
 
+
+const SOURCES = 'المصادر: أسعار ومؤشرات EGX من TradingView، الأسعار التاريخية من Yahoo Finance، أسماء الشركات وتصنيف القطاعات من جدول مراقبة السوق في موقع البورصة المصرية، وتصنيفات الشريعة من مصفى وكاشف، والإفصاحات والأخبار وحركة المستثمرين من موقع البورصة المصرية الرسمي. بيانات مجانية قد تتأخر أو تختلف عن وسيطك. للمعلومات فقط وليست توصية بشراء أو بيع.';
+
+const IcoMenu = () => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>;
+const IcoX = () => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>;
+const IcoChev = () => <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>;
+const IcoBack = () => <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>;
+const IcoBook = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13A2.5 2.5 0 0 1 6.5 3z"/></svg>;
+const IcoShare = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.4 10.7l7.2-4.1M8.4 13.3l7.2 4.1"/></svg>;
+const IcoFilter = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 5h17l-6.6 7.6V19l-3.8 1.8v-8.2z"/></svg>;
+
+function Drawer({ view, setView, close, theme, setTheme, goTab, tab }: { view: 'list' | 'sources'; setView: (v: 'list' | 'sources') => void; close: () => void; theme: string; setTheme: (v: string) => void; goTab: (v: string) => void; tab: string }) {
+  const panel = useRef<HTMLDivElement | null>(null);
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    window.addEventListener('keydown', onKey);
+    panel.current?.focus();
+    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
+  }, [close]);
+  useEffect(() => { setMsg(''); }, [view]);
+  const share = async () => {
+    const url = window.location.origin + window.location.pathname;
+    const nav: any = navigator;
+    if (nav.share) {
+      try { await nav.share({ title: 'مؤشر الأسهم', text: 'متابعة سوق البورصة المصرية', url }); return; }
+      catch (e: any) { if (e && e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(url); setMsg('تم نسخ رابط الموقع'); }
+    catch (e) { setMsg('انسخ الرابط من شريط العنوان'); }
+  };
+  return <>
+    <div className="ep-dw-scrim" onClick={close} aria-hidden="true" />
+    <aside className="ep-dw" role="dialog" aria-modal="true" aria-label="قائمة الموقع" tabIndex={-1} ref={panel}>
+      <div className="ep-dw-top">
+        <span className="ep-dw-name">مؤشر الأسهم</span>
+        <span className="ep-dw-tag">متابعة سوق البورصة المصرية</span>
+        <button type="button" className="ep-dw-x" onClick={close} aria-label="إغلاق القائمة"><IcoX /></button>
+      </div>
+      {view === 'sources' ? <>
+        <button type="button" className="ep-dw-back" onClick={() => setView('list')}><IcoBack /> المصادر الرسمية</button>
+        <p className="ep-dw-body">{SOURCES}</p>
+      </> : <>
+        <button type="button" className={'ep-dw-row' + (tab === 'screener' ? ' on' : '')} aria-current={tab === 'screener' ? 'page' : undefined} onClick={() => { close(); goTab('screener'); }}>
+          <span className="ep-dw-ico t-acc"><IcoFilter /></span><span className="ep-dw-l">الفاحص</span><IcoChev />
+        </button>
+        <div className="ep-dw-sec">التفضيلات</div>
+        <button type="button" className="ep-dw-row" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-pressed={theme === 'dark'}>
+          <span className="ep-dw-ico t-pur">{theme === 'dark' ? <SunI /> : <MoonI />}</span><span className="ep-dw-l">المظهر</span><span className="ep-dw-v">{theme === 'dark' ? 'داكن' : 'فاتح'}</span>
+        </button>
+        <div className="ep-dw-sec">المعلومات</div>
+        <button type="button" className="ep-dw-row" onClick={() => setView('sources')}>
+          <span className="ep-dw-ico t-teal"><IcoBook /></span><span className="ep-dw-l">المصادر الرسمية</span><IcoChev />
+        </button>
+        <div className="ep-dw-sec">الدعم</div>
+        <button type="button" className="ep-dw-row" onClick={share}>
+          <span className="ep-dw-ico t-acc"><IcoShare /></span><span className="ep-dw-l">شارك الموقع</span><IcoChev />
+        </button>
+        {msg && <p className="ep-dw-msg" role="status">{msg}</p>}
+        <div className="ep-dw-foot">الإصدار {__APP_VERSION__}</div>
+      </>}
+    </aside>
+  </>;
+}
+
 export function App() {
   const [tab, setTab] = useState(() => (['#fin', '#tools'].includes(window.location.hash) ? 'screener' : (TABS.find(t => '#' + t.v === window.location.hash) || TABS[0]).v)); const [sel, setSel] = useState<string | null>(null); const [selSec, setSelSec] = useState<string | null>(() => (window.location.hash.startsWith('#idx-') ? 'IDX:' + window.location.hash.slice(5) : null));
+  const [drawer, setDrawer] = useState<null | 'list' | 'sources'>(null);
+  const closeDrawer = useCallback(() => setDrawer(null), []);
   const [savedTheme, setSavedTheme, themeSaved] = useLocalState('ep-theme.v1', 'light');
   const [savedWatch, setSavedWatch, watchSaved] = useLocalState<string[]>('ep-watch.v1', []);
   const [theme, setThemeS] = useState('light'); const [watch, setWatchS] = useState<string[]>([]);
@@ -786,16 +855,18 @@ export function App() {
     <div className="ep-top">
       <div><button type="button" className="ep-brand ep-home" onClick={() => { goTab('market'); try { history.replaceState(null, '', window.location.pathname); window.scrollTo?.(0, 0); } catch (e) {} }} aria-label="الصفحة الرئيسية">مؤشر الأسهم</button><div className="ep-asof"><b className="ep-asof-s">آخر جلسة {arDate(META.session)}</b><span className="ep-asof-u">حُدّث {arAsof(META.asof)}</span></div></div>
       <button type="button" className="ep-theme" aria-label={theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'} title={theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'} aria-pressed={theme === 'dark'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <SunI /> : <MoonI />}</button>
+      <button type="button" className="ep-burger" aria-label="القائمة" aria-expanded={!!drawer} aria-haspopup="dialog" onClick={() => setDrawer('list')}><IcoMenu /></button>
     </div>
     <Clock />
     </Hero>
     <Tape watch={watch} />
     <GlobalTape />
     <Search />
-    <nav className="ep-tabs" aria-label="الأقسام">{TABS.map(t => <button key={t.v} type="button" className={tab === t.v && !s && !selSec ? 'on' : ''} aria-pressed={tab === t.v && !s && !selSec} onClick={() => goTab(t.v)}>{t.l}{t.v === 'watch' && watch.length ? ` (${watch.length})` : ''}</button>)}</nav>
+    <nav className="ep-tabs" aria-label="الأقسام">{TABS.map(t => <button key={t.v} type="button" className={(tab === t.v && !s && !selSec ? 'on' : '') + (t.v === 'screener' ? ' ep-tab-scr' : '')} aria-pressed={tab === t.v && !s && !selSec} onClick={() => goTab(t.v)}>{t.l}{t.v === 'watch' && watch.length ? ` (${watch.length})` : ''}</button>)}</nav>
     {s ? <Detail key={s.t} s={s} back={() => setSel(null)} /> : selSec ? (selSec.startsWith('IDX:') ? <IndexDetail name={selSec.slice(4)} back={() => setSelSec(null)} /> : <SectorDetail code={selSec} back={() => setSelSec(null)} />) :
       tab === 'market' ? <Market openSector={setSelSec} /> : tab === 'watch' ? <Watch list={watch} add={addMany} /> : tab === 'sharia' ? <Sharia /> : tab === 'sectors' ? <Sectors openSector={setSelSec} /> : tab === 'news' ? <News watch={watch} /> : <ScreenerHub watch={watch} />}
     {(watchSaved.message || themeSaved.message) && <Caption>{watchSaved.message || themeSaved.message}</Caption>}
-    <Closing>المصادر: أسعار ومؤشرات EGX من TradingView، الأسعار التاريخية من Yahoo Finance، أسماء الشركات وتصنيف القطاعات من جدول مراقبة السوق في موقع البورصة المصرية، وتصنيفات الشريعة من مصفى وكاشف، والإفصاحات والأخبار وحركة المستثمرين من موقع البورصة المصرية الرسمي. بيانات مجانية قد تتأخر أو تختلف عن وسيطك. للمعلومات فقط وليست توصية بشراء أو بيع.</Closing>
+    <Closing>{SOURCES}</Closing>
+    {drawer && <Drawer view={drawer} setView={(v) => setDrawer(v)} close={closeDrawer} theme={theme} setTheme={setTheme} goTab={goTab} tab={tab} />}
   </FileCard></Ctx.Provider>;
 }

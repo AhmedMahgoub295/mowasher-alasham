@@ -460,3 +460,49 @@ input[type=number],.ep-numeric input{min-height:38px}
 .ep-hero .ep-asof-s { color: #ffffff; }
 .ep-asof-u { font-size: 11px; font-weight: 500; opacity: .7; }
 .ep-hero .ep-asof-u { color: #b9ecff; }
+
+/* --- Site drawer (phone only) --- */
+.ep-burger { display: none; }
+@media (max-width: 600px) {
+  .ep-hero .ep-theme { display: none; }
+  .ep-burger { display: inline-flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; height: 44px; padding: 0; border-radius: 999px; border: 1px solid rgb(255 255 255 / .35); background: rgb(255 255 255 / .14); color: #fff; cursor: pointer; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+  .ep-burger:focus-visible { outline: 2px solid #b9ecff; outline-offset: 2px; }
+}
+.ep-dw-scrim { position: fixed; inset: 0; z-index: 60; background: rgb(9 15 30 / .5); animation: ep-fade .16s ease-out; }
+.ep-dw { position: fixed; top: 0; bottom: 0; inset-inline-start: 0; z-index: 61; width: min(86vw, 360px); display: flex; flex-direction: column; gap: 2px; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); background: var(--ep-card); color: var(--ds-ink); border-start-end-radius: 18px; border-end-end-radius: 18px; box-shadow: -10px 0 34px rgb(9 15 30 / .3); overflow-y: auto; animation: ep-dw-in .22s ease-out; }
+.ep-dw:focus { outline: none; }
+.ep-dw-top { display: flex; align-items: center; gap: 8px; padding: 2px 2px 12px; border-bottom: 1px solid var(--ds-hairline); margin-bottom: 8px; }
+.ep-dw-name { font-size: 15px; font-weight: 700; white-space: nowrap; }
+.ep-dw-tag { flex: 1; min-width: 0; font-size: 11px; color: var(--ds-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ep-dw-x { flex: none; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 999px; background: var(--ds-muted); color: var(--ds-ink); cursor: pointer; }
+.ep-dw-x:focus-visible, .ep-dw-row:focus-visible, .ep-dw-back:focus-visible { outline: 2px solid var(--ds-teal); outline-offset: 2px; }
+.ep-dw-row { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 7px 4px; border-radius: 12px; cursor: pointer; color: var(--ds-ink); }
+.ep-dw-row:hover, .ep-dw-row:active { background: var(--ds-muted); }
+.ep-dw-row.on .ep-dw-l { color: var(--ds-teal); }
+.ep-dw-ico { flex: none; width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; }
+.ep-dw-ico.t-acc { background: rgb(59 91 219 / .12); color: #3b5bdb; }
+.ep-dw-ico.t-pur { background: rgb(112 72 232 / .12); color: #7048e8; }
+.ep-dw-ico.t-teal { background: rgb(11 138 124 / .12); color: #0b8a7c; }
+.ep-dw-l { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; }
+.ep-dw-v { flex: none; font-size: 12px; color: var(--ds-ink-2); }
+.ep-dw-row > svg { flex: none; color: var(--ds-ink-2); opacity: .7; }
+.ep-dw-sec { font-size: 11px; font-weight: 700; color: var(--ds-ink-2); padding: 14px 4px 2px; }
+.ep-dw-back { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 2px; font-size: 13px; font-weight: 700; cursor: pointer; color: var(--ds-ink); }
+.ep-dw-body { margin: 2px 2px 8px; font-size: 13px; line-height: 1.95; color: var(--ds-ink); }
+.ep-dw-msg { margin: 8px 4px 0; font-size: 12px; font-weight: 600; color: var(--ds-teal); }
+.ep-dw-foot { margin-top: auto; padding-top: 16px; font-size: 11px; color: var(--ds-ink-2); text-align: center; }
+:root[data-ep="dark"] .ep-dw-ico.t-acc { background: rgb(124 155 255 / .16); color: #9db6ff; }
+:root[data-ep="dark"] .ep-dw-ico.t-pur { background: rgb(169 139 255 / .16); color: #bda6ff; }
+:root[data-ep="dark"] .ep-dw-ico.t-teal { background: rgb(79 209 181 / .16); color: #6fe0c8; }
+@keyframes ep-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ep-dw-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .ep-dw, .ep-dw-scrim { animation: none; } }
+
+/* Five tabs on one line on phones */
+@media (max-width: 520px) {
+  .ep-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+  .ep-tabs button { padding: 0 3px; font-size: 12.5px; }
+}
+@media (max-width: 360px) { .ep-tabs button { font-size: 12px; } }
+/* Screener leaves the phone strip (it lives in the drawer there); desktop keeps it */
+@media (max-width: 600px) { .ep-tabs .ep-tab-scr { display: none; } }
