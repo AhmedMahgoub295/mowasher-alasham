@@ -6,6 +6,8 @@ on:
     - cron: '*/15 8-12 * * 0-4'
     # Post-close catch-up at 15:15 Cairo, so the last snapshot carries the closing prices
     - cron: '15 13 * * 0-4'
+    # TEMPORARY: schedule test, remove once a scheduled run is proven to fire
+    - cron: '*/10 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
