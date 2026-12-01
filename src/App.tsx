@@ -213,6 +213,16 @@ function shTags(x: any): { t: string; c?: string }[] {
   if (x.k?.egx33) o.push({ t: 'EGX33' });
   return o;
 }
+function ShVerdict({ t, ticker }: { t: string; ticker: string }) {
+  const i = t.indexOf(': ');
+  const src = i > 0 ? t.slice(0, i) : '';
+  const rest = i > 0 ? t.slice(i + 2) : t;
+  const stop = (e: React.MouseEvent) => e.stopPropagation();
+  const a = (href: string, label: string) => <a href={href} target="_blank" rel="noopener noreferrer" className="ep-sh-src" onClick={stop}>{label}</a>;
+  if (src === 'مصفى') return <><bdi>{a('https://musaffa.com/stock/' + ticker + '.CA/', 'مصفى')}</bdi>: {rest}</>;
+  if (src === 'كاشف') return <>{a('https://kasheif.com/', 'كاشف')}: {rest}</>;
+  return <>{t}</>;
+}
 function Sharia() {
   const [sort, setSort] = useState('ch'); const [flt, setFlt] = useState('all');
   const all = SHARIA.map(x => ({ x, s: BY[x.t] }));
@@ -241,7 +251,7 @@ function Sharia() {
     <StockResults complianceOnly rows={sorted}>    <div className="ep-list">{sorted.map(s => {
       const m = momentum(s); const x = byT[s.t]; const tg = shTags(x);
       const main = tg.find(q => q.c === 'ok') || tg[1] || tg[0];
-      return <StockRow key={s.t} s={s} extra={<span className="ep-sub">{main ? main.t : 'لا تصنيف'} · زخم {m}/100 · RSI <bdi>{num(s.rsi, 0)}</bdi></span>} />;
+      return <StockRow key={s.t} s={s} extra={<span className="ep-sub">{main ? <ShVerdict t={main.t} ticker={s.t} /> : 'لا تصنيف'} · زخم {m}/100 · RSI <bdi>{num(s.rsi, 0)}</bdi></span>} />;
     })}</div></StockResults>
     {missing.length > 0 && <Callout title="بدون بيانات" tone="warning">{missing.map(r => `${r.x.ar} (${r.x.t}، ${secOf(BY[r.x.t] || r.x)})`).join('، ')}: غير موجود في مصدر الأسعار اليوم، ربما تغير رمزه أو تم إيقافه.</Callout>}
     <Caption>مصدر التصنيفات: مصفى (musaffa.com) وكاشف (kasheif.com)، آخر تحديث مع بيانات السوق. نسبة التطهير ودرجة النقاء من كاشف.</Caption>
@@ -556,7 +566,7 @@ function Detail({ s, back }: { s: Stock; back: () => void }) {
       <Stat label="RSI (14)" value={num(s.rsi, 0)} sub={s.rsi >= 70 ? 'تشبع شراء' : s.rsi <= 30 ? 'تشبع بيع' : 'محايد'} />
       <Stat label="القوة النسبية" value={s.rk !== undefined ? String(s.rk) : '—'} sub="من 100" />
     </div>
-    {tg.length > 0 && <div className="ep-tags big">{tg.map(x => <span key={x} className="ep-tag">{x}</span>)}</div>}
+    {tg.length > 0 && <div className="ep-tags big">{tg.map(x => <span key={x} className="ep-tag"><ShVerdict t={x} ticker={s.t} /></span>)}</div>}
     <Group label="فحوصات وصفية" heading="قراءة السهم"><Checks s={s} /></Group>
     <Group label="مؤشرات فنية" heading="المؤشرات الفنية"><Technicals s={s} /></Group>
     <Group label="مستويات" heading="الدعم والمقاومة">
@@ -752,7 +762,7 @@ type Doc = { title: string; paras?: string[]; secs?: DocSection[] };
 type DocKey = 'list' | 'sources' | 'about' | 'disclaimer' | 'privacy' | 'terms';
 
 const DOCS: Record<Exclude<DocKey, 'list'>, Doc> = {
-  sources: { title: 'المصادر الرسمية', paras: [SOURCES] },
+  sources: { title: 'المصادر الرسمية', paras: [SOURCES, 'تصنيفات الشريعة المعروضة في الموقع منقولة كما هي من موقعي مصفى (musaffa.com) وكاشف (kasheif.com)، وليست حكماً شرعياً من هذا الموقع ولا اجتهاداً منه، ولا يصدر الموقع تصنيفاً خاصاً به. راجع المصدر نفسه قبل أي قرار.'] },
   about: {
     title: 'من نحن',
     paras: [
@@ -948,12 +958,12 @@ export function App() {
     <Tape watch={watch} />
     <GlobalTape />
     <Search />
-    <nav className="ep-tabs" aria-label="الأقسام">{TABS.map(t => <button key={t.v} type="button" className={(tab === t.v && !s && !selSec ? 'on' : '') + (t.v === 'screener' ? ' ep-tab-scr' : '')} aria-pressed={tab === t.v && !s && !selSec} onClick={() => goTab(t.v)}>{t.l}{t.v === 'watch' && watch.length ? ` (${watch.length})` : ''}</button>)}</nav>
+    <nav className="ep-tabs" aria-label="الأقسام">{TABS.map(t => <button key={t.v} type="button" className={(tab === t.v && !s && !selSec ? 'on' : '') + (t.v === 'screener' ? ' ep-tab-scr' : '')} aria-pressed={tab === t.v && !s && !selSec} onClick={() => goTab(t.v)}>{t.l}</button>)}</nav>
     {s ? <Detail key={s.t} s={s} back={() => setSel(null)} /> : selSec ? (selSec.startsWith('IDX:') ? <IndexDetail name={selSec.slice(4)} back={() => setSelSec(null)} /> : <SectorDetail code={selSec} back={() => setSelSec(null)} />) :
       tab === 'market' ? <Market openSector={setSelSec} /> : tab === 'watch' ? <Watch list={watch} add={addMany} /> : tab === 'sharia' ? <Sharia /> : tab === 'sectors' ? <Sectors openSector={setSelSec} /> : tab === 'news' ? <News watch={watch} /> : <ScreenerHub watch={watch} />}
     {(watchSaved.message || themeSaved.message) && <Caption>{watchSaved.message || themeSaved.message}</Caption>}
     <Closing>{SOURCES}</Closing>
-    <nav className="ep-bnav" aria-label="التنقل السريع">{TABS.filter(t => t.v !== 'screener').map(t => { const on = tab === t.v && !s && !selSec; return <button key={t.v} type="button" className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} onClick={() => goTab(t.v)}><span className="ep-bnav-i">{BN_ICO[t.v]}</span><span className="ep-bnav-l">{t.l}{t.v === 'watch' && watch.length ? ' ' + watch.length : ''}</span></button>; })}</nav>
+    <nav className="ep-bnav" aria-label="التنقل السريع">{TABS.filter(t => t.v !== 'screener').map(t => { const on = tab === t.v && !s && !selSec; return <button key={t.v} type="button" className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} onClick={() => goTab(t.v)}><span className="ep-bnav-i">{BN_ICO[t.v]}</span><span className="ep-bnav-l">{t.l}</span></button>; })}</nav>
     {drawer && <Drawer view={drawer} setView={(v) => setDrawer(v)} close={closeDrawer} goTab={goTab} tab={tab} />}
   </FileCard></Ctx.Provider>;
 }

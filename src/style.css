@@ -533,3 +533,5 @@ input[type=number],.ep-numeric input{min-height:38px}
   main.file-card { padding-bottom: 84px !important; }
 }
 :root[data-ep="dark"] .ep-bnav { background: #1b1a1c; border-top-color: #2a282b; }
+.ep-sh-src { color: var(--ep-acc); text-decoration: underline; text-underline-offset: 2px; }
+.ep-tag .ep-sh-src { color: inherit; }
