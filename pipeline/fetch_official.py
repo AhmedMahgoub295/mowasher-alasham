@@ -1,5 +1,5 @@
 """Official EGX disclosures and validated investor snapshots. Keeps last valid cache."""
-import json,re,datetime,urllib.request,html,os,collections
+import json,re,datetime,urllib.request,html,os,collections,time
 from html.parser import HTMLParser
 from playwright.sync_api import sync_playwright
 BASE='https://beta.egx.com.eg'
@@ -15,8 +15,16 @@ class Text(HTMLParser):
 def clean(s):
     p=Text();p.feed(s or '');return re.sub(r'\n\s*\n+','\n',''.join(p.parts)).strip()
 def get(path):
-    req=urllib.request.Request(BASE+path,headers={'User-Agent':'Mozilla/5.0','Accept':'application/json','x-egx-bff-request':'1'})
-    return json.load(urllib.request.urlopen(req,timeout=30))
+    # The exchange resets connections on us now and then; a reset should cost a retry, not a run.
+    last=None
+    for attempt in range(4):
+        try:
+            req=urllib.request.Request(BASE+path,headers={'User-Agent':'Mozilla/5.0','Accept':'application/json','x-egx-bff-request':'1'})
+            return json.load(urllib.request.urlopen(req,timeout=30))
+        except Exception as e:
+            last=e;print('  retry %d on %s: %s'%(attempt+1,path.split('?')[0],type(e).__name__),flush=True)
+            if attempt<3:time.sleep(2+3*attempt)
+    raise last
 def save(d):
     json.dump(d,open('official.json.tmp','w',encoding='utf-8'),ensure_ascii=False);os.replace('official.json.tmp','official.json')
 old=json.load(open('official.json',encoding='utf-8')) if os.path.exists('official.json') else {}

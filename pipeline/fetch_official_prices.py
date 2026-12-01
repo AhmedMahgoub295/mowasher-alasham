@@ -1,14 +1,24 @@
 # Official EGX per-stock snapshot from the market watch.
 # Writes prices_official.json. When the feed returns no rows the file records source "none"
 # and the pipeline keeps the previous price source for that run.
-import json, os, urllib.request, datetime
+import json, os, urllib.request, datetime, time
 BASE = 'https://beta.egx.com.eg'
 H = {'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json', 'x-egx-bff-request': '1'}
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prices_official.json')
 
 def get(path):
-    req = urllib.request.Request(BASE + path, headers=H)
-    return json.load(urllib.request.urlopen(req, timeout=45))
+    # A reset from the exchange is worth another try before the run falls back to the other source.
+    last = None
+    for attempt in range(4):
+        try:
+            req = urllib.request.Request(BASE + path, headers=H)
+            return json.load(urllib.request.urlopen(req, timeout=45))
+        except Exception as e:
+            last = e
+            print('  retry %d on %s: %s' % (attempt + 1, path.split('?')[0], type(e).__name__), flush=True)
+            if attempt < 3:
+                time.sleep(2 + 3 * attempt)
+    raise last
 
 out = {'source': 'none', 'fetchedAt': datetime.datetime.now().isoformat(timespec='seconds'),
        'session': None, 'count': 0, 'stocks': {}, 'sourceUrl': BASE + '/ar/market/market-watch'}
