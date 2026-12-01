@@ -43,6 +43,32 @@ out=[]
 for v in rows:
     s={k:v[k] for k in v if k!='type'}
     out.append(s)
+# Official EGX prices take precedence when the market watch returned rows; TradingView fills the rest.
+po = {'source': 'none', 'stocks': {}}
+try:
+    po = json.load(open('prices_official.json', encoding='utf-8'))
+except Exception:
+    pass
+price_src = 'tradingview'; matched = 0
+if po.get('source') == 'egx-market-watch' and po.get('stocks'):
+    os_ = po['stocks']
+    for s_ in out:
+        o_ = os_.get(s_['name'])
+        if not o_ or o_.get('c') in (None, 0):
+            s_['ps'] = 't'
+            continue
+        for src, dst in (('c', 'close'), ('ch', 'change'), ('o', 'open'), ('h', 'high'), ('l', 'low'), ('v', 'volume'), ('val', 'Value.Traded'), ('mc', 'market_cap_basic')):
+            if o_.get(src) is not None:
+                s_[dst] = o_[src]
+        s_['trades'] = o_.get('tr')
+        s_['ps'] = 'e'
+        matched += 1
+    price_src = 'egx' if matched == len(out) else ('mixed' if matched else 'tradingview')
+    print('official prices served', matched, 'of', len(out), '->', price_src)
+else:
+    for s_ in out:
+        s_['ps'] = 't'
+print('price source', price_src)
 for s in out:
     s['rs30']=(s['Perf.1M']-idx_ret30) if s.get('Perf.1M') is not None else None
 # RS percentile
@@ -51,6 +77,6 @@ for s in out:
     if s.get('rs30') is not None:
         s['rs_rank']=round(100*sum(1 for x in vals if x<=s['rs30'])/len(vals))
 asof=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=2))).strftime('%Y-%m-%d %H:%M')
-meta={'asof':asof,'count':len(out),'indices':indices,'idx_ret30':idx_ret30,'session':sess,'global':globals_}
+meta={'asof':asof,'count':len(out),'priceSource':price_src,'priceMatched':matched,'priceSession':po.get('session'),'indices':indices,'idx_ret30':idx_ret30,'session':sess,'global':globals_}
 json.dump({'meta':meta,'stocks':out},open('data.json','w'),ensure_ascii=False)
 print(meta['asof'],len(out),idx_ret30)

@@ -28,6 +28,8 @@ agg=json.load(open('agg_ext.json',encoding='utf-8')) if os.path.exists('agg_ext.
 stocks=[]
 for s in d['stocks']:
     o={M[k]:r(v) for k,v in s.items() if k in M and v is not None}
+    if s.get('ps'): o['ps']=s['ps']
+    if s.get('trades') is not None: o['tr']=s['trades']
     m=smap.get(s['name'])
     if m:
         o['sec']=sector_code(m)
@@ -61,7 +63,7 @@ news=[{k:v for k,v in n.items() if k!='sum'} | {'sum':n['sum'][:160]} for n in e
 mem=json.load(open('members.json',encoding='utf-8')) if os.path.exists('members.json') else {}
 official=json.load(open('official.json',encoding='utf-8')) if os.path.exists('official.json') else {}
 mem=dict(mem); mem['EGX33']=[{'t':t} for t,v in ext['k'].items() if v.get('egx33') and t in {x['name'] for x in d['stocks']}]
-out={'members':mem,'meta':{'asof':d['meta']['asof'],'session':d['meta']['session'],'indices':r(d['meta']['indices']),'global':r(d['meta'].get('global') or [])},'stocks':stocks,'sharia':sh_out,'sectors':[{**x,**({'chg':(round(sum((q.get('ch') or 0)*(q.get('val') or 0) for q in stocks if q.get('sec')==x['code'])/sum((q.get('val') or 0) for q in stocks if q.get('sec')==x['code']),2) if sum((q.get('val') or 0) for q in stocks if q.get('sec')==x['code']) else None)})} for x in names],'news':news,'flows':official.get('flows'),'officialNewsFetchedAt':official.get('newsFetchedAt')}
+out={'members':mem,'meta':{'asof':d['meta']['asof'],'session':d['meta']['session'],'priceSource':d['meta'].get('priceSource'),'priceMatched':d['meta'].get('priceMatched'),'priceSession':d['meta'].get('priceSession'),'indices':r(d['meta']['indices']),'global':r(d['meta'].get('global') or [])},'stocks':stocks,'sharia':sh_out,'sectors':[{**x,**({'chg':(round(sum((q.get('ch') or 0)*(q.get('val') or 0) for q in stocks if q.get('sec')==x['code'])/sum((q.get('val') or 0) for q in stocks if q.get('sec')==x['code']),2) if sum((q.get('val') or 0) for q in stocks if q.get('sec')==x['code']) else None)})} for x in names],'news':news,'flows':official.get('flows'),'officialNewsFetchedAt':official.get('newsFetchedAt')}
 if os.path.exists('indices_official.json'):
     io=json.load(open('indices_official.json',encoding='utf-8'))
     if io.get('indices'):

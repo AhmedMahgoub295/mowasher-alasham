@@ -577,7 +577,7 @@ function Detail({ s, back }: { s: Stock; back: () => void }) {
     <details className="ep-fold"><summary>حاسبة حجم الصفقة</summary>    <Group label="إدارة المخاطرة" heading="حاسبة الصفقة لهذا السهم"><Caption>القيم الأولية: الدخول عند الإغلاق، وقف الخسارة عند الدعم 1، الهدف عند المقاومة 1. عدّلها كما تريد.</Caption><Calc entry0={s.c} stop0={p.S1 < s.c ? p.S1 : undefined} target0={p.R1} /></Group></details>
     <Definitions /><Caption>مؤشرات الجلسة من TradingView، وتاريخ الجلسة من البورصة المصرية الرسمية. آخر جلسة {arDate(META.session)}، وقد يتأخر التاريخ عن السعر الحالي. لا توصيات شراء أو بيع.</Caption></>}
     {panel === 'news' && <><Caption>أخبار متاحة حتى جلب الموقع {META.asof}؛ ليست تغطية كاملة.</Caption>{news.length ? <div className="ep-list">{news.map(n => <NewsItem key={n.u} n={n} />)}</div> : <Callout title="لا أخبار متاحة" tone="note">لا توجد أخبار لهذا السهم ضمن الأخبار التي جُلبت، وهذا لا يعني عدم وجود إفصاحات.</Callout>}</>}
-    {panel === 'sources' && <><Group heading="مصادر البيانات وحدودها"><Caption>آخر جلسة {arDate(META.session)} · آخر جلب {META.asof}. وقت الجلب لا يثبت حداثة كل مصدر. البيانات ليست لحظية ولا توجد ضمانات لاكتمالها.</Caption><ul className="ep-source-list"><li><TextLink href="https://www.tradingview.com/">TradingView</TextLink>: الأسعار والمؤشرات واللقطات المالية. تاريخ القوائم المالية التفصيلي غير متاح لدينا لكل رقم.</li><li><TextLink href="https://beta.egx.com.eg/ar/market/indices/overview">البورصة المصرية · المؤشرات</TextLink>: مستويات المؤشرات الرسمية، وإجماليات تداولات السوق، وتاريخ آخر جلسة مكتملة.</li><li><TextLink href="https://beta.egx.com.eg/ar/market/market-watch">البورصة المصرية</TextLink>: أسماء الشركات وتصنيف القطاعات من جدول مراقبة السوق الرسمي بدلاً من تخمينه من وصف النشاط.</li><li><TextLink href="https://musaffa.com/stock-screener/eg/">مصفى</TextLink> و<TextLink href="https://kasheif.com/">كاشف</TextLink>: تصنيفات طرف ثالث، وليست فتوى من الموقع. غير مدرج لا يعني غير متوافق.</li><li><TextLink href="https://beta.egx.com.eg/ar/media-center?tab=disclosure">البورصة المصرية</TextLink>: الإفصاحات الرسمية بنصها وبرابط صفحة كل إفصاح، وحركة المستثمرين من صفحة المستثمرين الرسمية.</li><li>الأسواق العالمية: مؤشر ستاندرد آند بورز 500 وداو جونز الصناعي، والذهب والدولار، من TradingView. الأرقام استرشادية وقد تتأخر ولا تُعد أسعاراً لحظية.</li></ul><Verdict s={s} full /><Caption>قد تختلف البيانات عن وسيطك. راجع تقارير الشركة والمصدر الأصلي قبل أي قرار.</Caption></Group></>}
+    {panel === 'sources' && <><Group heading="مصادر البيانات وحدودها"><Caption>آخر جلسة {arDate(META.session)} · آخر جلب {META.asof}. {s.ps === 'e' ? 'سعر هذا السهم وحجمه وقيمته من البورصة المصرية الرسمية.' : 'سعر هذا السهم من TradingView، لأن البورصة لا تعرضه في جدول مراقبة السوق.'} وقت الجلب لا يثبت حداثة كل مصدر. البيانات ليست لحظية ولا توجد ضمانات لاكتمالها.</Caption><ul className="ep-source-list"><li><TextLink href="https://www.tradingview.com/">TradingView</TextLink>: الأسعار والمؤشرات واللقطات المالية. تاريخ القوائم المالية التفصيلي غير متاح لدينا لكل رقم.</li><li><TextLink href="https://beta.egx.com.eg/ar/market/indices/overview">البورصة المصرية · المؤشرات</TextLink>: مستويات المؤشرات الرسمية، وإجماليات تداولات السوق، وتاريخ آخر جلسة مكتملة.</li><li><TextLink href="https://beta.egx.com.eg/ar/market/market-watch">البورصة المصرية</TextLink>: أسماء الشركات وتصنيف القطاعات من جدول مراقبة السوق الرسمي بدلاً من تخمينه من وصف النشاط.</li><li><TextLink href="https://musaffa.com/stock-screener/eg/">مصفى</TextLink> و<TextLink href="https://kasheif.com/">كاشف</TextLink>: تصنيفات طرف ثالث، وليست فتوى من الموقع. غير مدرج لا يعني غير متوافق.</li><li><TextLink href="https://beta.egx.com.eg/ar/media-center?tab=disclosure">البورصة المصرية</TextLink>: الإفصاحات الرسمية بنصها وبرابط صفحة كل إفصاح، وحركة المستثمرين من صفحة المستثمرين الرسمية.</li><li>الأسواق العالمية: مؤشر ستاندرد آند بورز 500 وداو جونز الصناعي، والذهب والدولار، من TradingView. الأرقام استرشادية وقد تتأخر ولا تُعد أسعاراً لحظية.</li></ul><Verdict s={s} full /><Caption>قد تختلف البيانات عن وسيطك. راجع تقارير الشركة والمصدر الأصلي قبل أي قرار.</Caption></Group></>}
     </div>
   </>;
 }
@@ -740,7 +740,14 @@ function Clock() {
 }
 
 
-const SOURCES = 'المصادر: أسعار الأسهم والمؤشرات الفنية والأداء والقيمة السوقية من TradingView، ومستويات المؤشرات الرسمية وإجماليات تداولات السوق من موقع البورصة المصرية، وأسماء الشركات وتصنيف القطاعات من جدول مراقبة السوق في موقع البورصة المصرية، وتصنيفات الشريعة من مصفى وكاشف، والإفصاحات والأخبار وحركة المستثمرين من موقع البورصة المصرية الرسمي. بيانات مجانية قد تتأخر أو تختلف عن وسيطك. للمعلومات فقط وليست توصية بشراء أو بيع.';
+const priceSourceLine = () => {
+  const ps = (META as any).priceSource, n = (META as any).priceMatched;
+  if (ps === 'egx') return 'أسعار الأسهم وحجم التداول وقيمتها والقيمة السوقية من البورصة المصرية الرسمية';
+  if (ps === 'mixed') return `أسعار الأسهم من البورصة المصرية الرسمية لـ${num(n, 0)} سهماً، ومن TradingView للبقية`;
+  return 'أسعار الأسهم وحجم التداول وقيمتها من TradingView';
+};
+const SOURCES = () => `${priceSourceLine()}، والمؤشرات الفنية والأداء من TradingView، ومستويات المؤشرات الرسمية وإجماليات تداولات السوق من موقع البورصة المصرية، وأسماء الشركات وتصنيف القطاعات من جدول مراقبة السوق في موقع البورصة المصرية، وتصنيفات الشريعة من مصفى وكاشف، والإفصاحات والأخبار وحركة المستثمرين من موقع البورصة المصرية الرسمي. بيانات مجانية قد تتأخر أو تختلف عن وسيطك. للمعلومات فقط وليست توصية بشراء أو بيع.`;
+
 
 
 const IcoMenu = () => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>;
@@ -763,7 +770,7 @@ type Doc = { title: string; paras?: string[]; secs?: DocSection[] };
 type DocKey = 'list' | 'sources' | 'about' | 'disclaimer' | 'privacy' | 'terms';
 
 const DOCS: Record<Exclude<DocKey, 'list'>, Doc> = {
-  sources: { title: 'المصادر الرسمية', paras: [SOURCES, 'تصنيفات الشريعة المعروضة في الموقع منقولة كما هي من موقعي مصفى (musaffa.com) وكاشف (kasheif.com)، وليست حكماً شرعياً من هذا الموقع ولا اجتهاداً منه، ولا يصدر الموقع تصنيفاً خاصاً به. راجع المصدر نفسه قبل أي قرار.'] },
+  sources: { title: 'المصادر الرسمية', paras: [SOURCES(), 'تصنيفات الشريعة المعروضة في الموقع منقولة كما هي من موقعي مصفى (musaffa.com) وكاشف (kasheif.com)، وليست حكماً شرعياً من هذا الموقع ولا اجتهاداً منه، ولا يصدر الموقع تصنيفاً خاصاً به. راجع المصدر نفسه قبل أي قرار.'] },
   about: {
     title: 'من نحن',
     paras: [
@@ -963,7 +970,7 @@ export function App() {
     {s ? <Detail key={s.t} s={s} back={() => setSel(null)} /> : selSec ? (selSec.startsWith('IDX:') ? <IndexDetail name={selSec.slice(4)} back={() => setSelSec(null)} /> : <SectorDetail code={selSec} back={() => setSelSec(null)} />) :
       tab === 'market' ? <Market openSector={setSelSec} /> : tab === 'watch' ? <Watch list={watch} add={addMany} /> : tab === 'sharia' ? <Sharia /> : tab === 'sectors' ? <Sectors openSector={setSelSec} /> : tab === 'news' ? <News watch={watch} /> : <ScreenerHub watch={watch} />}
     {(watchSaved.message || themeSaved.message) && <Caption>{watchSaved.message || themeSaved.message}</Caption>}
-    <Closing>{SOURCES}</Closing>
+    <Closing>{SOURCES()}</Closing>
     <nav className="ep-bnav" aria-label="التنقل السريع">{TABS.filter(t => t.v !== 'screener').map(t => { const on = tab === t.v && !s && !selSec; return <button key={t.v} type="button" className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} onClick={() => goTab(t.v)}><span className="ep-bnav-i">{BN_ICO[t.v]}</span><span className="ep-bnav-l">{t.l}</span></button>; })}</nav>
     {drawer && <Drawer view={drawer} setView={(v) => setDrawer(v)} close={closeDrawer} goTab={goTab} tab={tab} />}
   </FileCard></Ctx.Provider>;
