@@ -1,6 +1,6 @@
 # Official EGX index levels and market totals. Writes indices_official.json
 # Usage: python3 fetch_indices.py && python3 export.py
-import json, urllib.request, datetime
+import json, os, urllib.request, datetime
 BASE = 'https://beta.egx.com.eg'
 H = {'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json', 'x-egx-bff-request': '1'}
 
@@ -28,6 +28,21 @@ for label, name in IDX:
                            'perf3M': perf(63), 'perfYTD': round(li['ytdPercent'], 2),
                            'day': li['indexDay'][:10], 'sessions': len(ii)})
     print(label, close, chg, 'sessions', len(ii))
+# The session shown on the site is the last completed one, never the fetch date.
+try:
+    status = get('/api/bff/egx/market-status')['data']['status']
+except Exception:
+    status = 'Unknown'
+day = out['indices'][0]['day']
+if status == 'Open':
+    d = datetime.date.fromisoformat(day) - datetime.timedelta(days=1)
+    while d.weekday() in (4, 5):  # EGX trades Sun-Thu; Fri=4, Sat=5
+        d -= datetime.timedelta(days=1)
+    out['session'] = d.isoformat()
+else:
+    out['session'] = day
+out['marketStatus'] = status
+print('status', status, 'session', out['session'])
 recs = get('/api/bff/egx/market-summaries')['data']['records']
 pick = {r['identifier']: r for r in recs}
 r = pick.get('Main Market') or pick.get('Listed')
@@ -37,4 +52,5 @@ if r:
            'labelAr': (r['identifier_Ar'] or '').strip(), 'fetchedAt': out['fetchedAt']}
     out['totals'] = tot if tot['value'] else None
     print('totals', tot)
-json.dump(out, open('indices_official.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'indices_official.json')
+json.dump(out, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

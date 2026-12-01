@@ -2,8 +2,10 @@ name: Refresh data and deploy
 
 on:
   schedule:
-    # Sun-Thu, 13:45 UTC (about 3:45-4:45 PM Cairo, after the EGX close)
-    - cron: '45 13 * * 0-4'
+    # In session, Sun-Thu, every 15 minutes: 08:00-12:45 UTC = 10:00-14:45 Cairo (EGX trades 10:00-14:30)
+    - cron: '*/15 8-12 * * 0-4'
+    # Post-close catch-up at 15:15 Cairo, so the last snapshot carries the closing prices
+    - cron: '15 13 * * 0-4'
   workflow_dispatch:
   push:
     branches: [main]
@@ -15,6 +17,7 @@ permissions:
   id-token: write
   actions: write
 
+# One run at a time; a slow run queues the next one instead of colliding with it
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -22,40 +25,93 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install playwright
-      - run: python -m playwright install --with-deps chromium
-      - name: Refresh market data
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: In session?
+        id: mode
+        run: |
+          h=$(date -u +%H)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$h" -ge 8 ] && [ "$h" -le 12 ]; then
+            echo "light=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "light=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Keep the deployed snapshot for comparison
+        run: cp src/data.ts /tmp/data.old.ts
+      - name: Browser stack (full refresh only)
+        if: steps.mode.outputs.light == 'false'
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Refresh prices and indices (in session)
+        if: steps.mode.outputs.light == 'true'
+        working-directory: pipeline
+        run: |
+          python3 fetch_indices.py || echo "::warning::EGX indices refresh failed, keeping previous"
+          if python3 fetch.py && python3 fetch_extra.py && python3 export.py; then
+            echo "Prices refreshed"
+          else
+            echo "::warning::Price refresh failed, keeping the last snapshot"
+          fi
+      - name: Refresh everything (after the close, and on pushes)
+        if: steps.mode.outputs.light == 'false'
         working-directory: pipeline
         run: |
           python3 fetch_official.py || echo "::warning::Official EGX refresh failed, keeping previous"
           python3 fetch_members.py || echo "::warning::Index members refresh failed, keeping previous"
           python3 fetch_agg.py || echo "::warning::Aggregated labels refresh failed, keeping previous"
-          if python3 fetch.py && python3 fetch_extra.py && { python3 fetch_sharia.py || echo "::warning::Shariah labels refresh failed, keeping previous"; } && python3 export.py; then
+          if python3 fetch_indices.py && python3 fetch.py && python3 fetch_extra.py && { python3 fetch_sharia.py || echo "::warning::Shariah labels refresh failed, keeping previous"; } && python3 export.py; then
             echo "Data refreshed"
           else
             echo "::warning::Data refresh failed, deploying the last committed data"
           fi
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
+      - name: Did the snapshot change
+        id: diff
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if python3 pipeline/changed.py; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Snapshot identical apart from fetch stamps; nothing to deploy"
+            git checkout -- src/data.ts pipeline
+          fi
       - run: npm ci
+        if: steps.diff.outputs.changed == 'true'
       - run: npm run build
+        if: steps.diff.outputs.changed == 'true'
       - uses: actions/configure-pages@v5
+        if: steps.diff.outputs.changed == 'true'
       - uses: actions/upload-pages-artifact@v3
+        if: steps.diff.outputs.changed == 'true'
         with:
           path: dist
+      - name: Commit the refreshed snapshot
+        if: steps.diff.outputs.changed == 'true' && github.event_name == 'schedule'
+        run: |
+          git config user.name "AhmedMahgoub295"
+          git config user.email "AhmedMahgoub295@users.noreply.github.com"
+          git add src/data.ts pipeline || true
+          git commit -m "refresh $(date -u +%FT%TZ)" || true
+          git push || true
       - name: Keep scheduled runs enabled
         if: github.event_name == 'schedule'
         run: |
           date -u +%FT%TZ > .last-refresh
-          git config user.name "refresh-bot"
-          git config user.email "refresh-bot@users.noreply.github.com"
+          git config user.name "AhmedMahgoub295"
+          git config user.email "AhmedMahgoub295@users.noreply.github.com"
           git add .last-refresh pipeline/sharia_ext.json pipeline/agg_ext.json pipeline/members.json pipeline/sector_map.json pipeline/sector_names.json pipeline/official.json || true
           git commit -m "refresh $(cat .last-refresh)" || true
           git push || true
@@ -65,6 +121,7 @@ jobs:
 
   deploy:
     needs: build
+    if: needs.build.outputs.changed == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
