@@ -100,15 +100,37 @@ function Heatmap() {
     <div ref={box} className="ep-treemap" style={{height}}>{tiles.map(({s,x,y,w,h})=>{const small=w<65||h<55,tiny=w<52||h<44;const bg=Math.abs(s.ch)<1?'#2b3b50':s.ch>0?`hsl(164 46% ${Math.max(21,39-Math.min(Math.abs(s.ch),9)*1.9)}%)`:`hsl(351 52% ${Math.max(21,41-Math.min(Math.abs(s.ch),9)*1.9)}%)`;return <button type="button" key={s.t} className={'ep-tree-tile'+(small?' small':'')+(tiny?' tiny':'')} style={{left:x+2,top:y+2,width:Math.max(0,Math.min(w-4,width-x-2)),height:Math.max(0,Math.min(h-4,height-y-2)),background:bg}} onClick={()=>open(s.t)} title={`${nameOf(s)} (${s.t}) · ${secOf(s)} · ${pct(s.ch)} · القيمة السوقية ${big(s.mc)}`} aria-label={`${nameOf(s)} ${s.t} ${secOf(s)} ${pct(s.ch)}`}><bdi>{s.t}</bdi>{w>85&&h>100&&<span className="ep-tree-name">{nameOf(s)}</span>}<bdi>{pct(s.ch)}</bdi></button>})}</div><Caption>{items.length} سهم · الحجم: القيمة السوقية · اللون: التغير اليومي. الرمادي لتغير أقل من 1٪. اضغط أي مساحة لاسم السهم والقطاع والتفاصيل.</Caption></>;
 }
 
+function Donut({ buy, sell, size = 34 }: { buy: number; sell: number; size?: number }) {
+  const total = (buy || 0) + (sell || 0);
+  const r = size / 2 - 3.5, c = 2 * Math.PI * r;
+  const buyShare = total > 0 ? buy / total : 0.5;
+  return <svg className="ep-donut" width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+    <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#c0392b" strokeWidth="4" />
+    <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#178a5b" strokeWidth="4" strokeDasharray={`${(buyShare * c).toFixed(1)} ${c.toFixed(1)}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+  </svg>;
+}
+
 function InvestorFlows() {
-  const [scope,setScope]=useState('stocks');
+  const [scope, setScope] = useState('stocks');
   if (!FLOWS) return null;
-  const nations=[['Egyptians','المصريون'],['Arab','العرب'],['Non-Arab Foreigners','الأجانب']];
-  const rows=FLOWS[scope] || [];
-  const maxAbs=Math.max(1,...rows.map((r:any)=>Math.abs(r.net||0)));
-  return <section className="ep-flows"><h3>حركة المستثمرين</h3><div className="ep-seg">{[['stocks','الأسهم فقط'],['all','كل السوق']].map(([k,v])=><button type="button" key={k} className={scope===k?'on':''} onClick={()=>setScope(k)}>{v}</button>)}</div>
-    <Caption>جلسة <bdi>{FLOWS.date}</bdi> · صافي التعاملات بالمليون جنيه · {scope==='all'?'يشمل الأسهم والسندات وأذون الخزانة':'الأسهم فقط، دون السندات وأذون الخزانة'}. تاريخ لقطة البورصة مطابق لإجمالي التداول الرسمي.</Caption>
-    <div className="ep-flow-grid">{nations.map(([k,n])=><div className="ep-flow-card" key={k}><h4>{n}</h4>{[['Individuals','أفراد'],['Institutions','مؤسسات']].map(([t,l])=>{const r=rows.find((r:any)=>r.nation===k&&r.type===t);return <div className="ep-flow-row" key={t}><span>{l}</span><bdi className={dir(r?.net)}>{r?`${r.net>0?'+':''}${num(r.net/1e6)}`:'—'}</bdi>{r && <span className="ep-flow-bar" aria-hidden="true"><i className={r.net>=0?'up':'down'} style={{width:Math.max(2,Math.abs(r.net)/maxAbs*100).toFixed(1)+'%'}} /></span>}</div>})}</div>)}</div>
+  const nations = [['Egyptians', 'المصريون'], ['Arab', 'العرب'], ['Non-Arab Foreigners', 'الأجانب']];
+  const rows = FLOWS[scope] || [];
+  const maxAbs = Math.max(1, ...rows.map((r: any) => Math.abs(r.net || 0)));
+  const totalNet = rows.reduce((a: number, r: any) => a + (r.net || 0), 0);
+  const fmt = (v: number) => `${v > 0 ? '+' : ''}${num(v / 1e6)}`;
+  return <section className="ep-flows"><h3>حركة المستثمرين</h3>
+    <div className="ep-seg">{[['stocks', 'الأسهم فقط'], ['all', 'كل السوق']].map(([k, v]) => <button type="button" key={k} className={scope === k ? 'on' : ''} onClick={() => setScope(k)}>{v}</button>)}</div>
+    <Caption>جلسة <bdi>{arDate(FLOWS.date)}</bdi> · صافي التعاملات بالمليون جنيه · {scope === 'all' ? 'يشمل الأسهم والسندات وأذون الخزانة' : 'الأسهم فقط، دون السندات وأذون الخزانة'}. الدائرة تقارن الشراء (أخضر) بالبيع (أحمر).</Caption>
+    <div className="ep-flow-grid">{nations.map(([k, n]) => <div className="ep-flow-card" key={k}><h4>{n}</h4>
+      {[['Individuals', 'أفراد'], ['Institutions', 'مؤسسات']].map(([t, l]) => {
+        const r = rows.find((r: any) => r.nation === k && r.type === t);
+        return <div className="ep-flow-row2" key={t}>
+          <Donut buy={r?.buy || 0} sell={r?.sell || 0} />
+          <div className="ep-flow-main"><span className="ep-flow-l">{l}</span><bdi className={'ep-flow-v ' + dir(r?.net)}>{r ? fmt(r.net) : '—'}</bdi></div>
+          <div className="ep-netbar" aria-hidden="true">{r && <i className={r.net >= 0 ? 'up' : 'down'} style={{ width: Math.max(3, (Math.abs(r.net || 0) / maxAbs) * 50) + '%' }} />}</div>
+        </div>;
+      })}
+    </div>)}</div>
     <Caption>آخر بيانات صحيحة محفوظة. لا تُعرض جلسة أحدث إلا بعد اجتياز فحوص الاتساق. <TextLink href={FLOWS.source}>المصدر: البورصة المصرية</TextLink></Caption></section>;
 }
 
