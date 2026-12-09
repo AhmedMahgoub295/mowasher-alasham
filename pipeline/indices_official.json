@@ -1,5 +1,5 @@
 {
- "fetchedAt": "2026-12-08T20:04:58",
+ "fetchedAt": "2026-12-09T00:04:45",
  "source": "https://beta.egx.com.eg/ar/market/indices/overview",
  "indices": [
   {
@@ -16,7 +16,7 @@
    "perf3M": -9.33,
    "perfYTD": 22.48,
    "day": "2026-12-08",
-   "sessions": 167
+   "sessions": 166
   },
   {
    "name": "EGX70EWI",
@@ -32,7 +32,7 @@
    "perf3M": -19.33,
    "perfYTD": 31.13,
    "day": "2026-12-08",
-   "sessions": 167
+   "sessions": 166
   },
   {
    "name": "EGX100EWI",
@@ -48,7 +48,7 @@
    "perf3M": -17.65,
    "perfYTD": 32.09,
    "day": "2026-12-08",
-   "sessions": 167
+   "sessions": 166
   },
   {
    "name": "EGX35LV",
@@ -64,7 +64,7 @@
    "perf3M": -17.66,
    "perfYTD": 23.86,
    "day": "2026-12-08",
-   "sessions": 167
+   "sessions": 166
   }
  ],
  "totals": {
@@ -73,7 +73,7 @@
   "volume": 1607669739,
   "trades": 183990,
   "labelAr": "السوق الرئيسى",
-  "fetchedAt": "2026-12-08T20:04:58"
+  "fetchedAt": "2026-12-09T00:04:45"
  },
  "session": "2026-12-08",
  "marketStatus": "Closed"
