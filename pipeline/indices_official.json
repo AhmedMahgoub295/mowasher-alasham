@@ -1,5 +1,5 @@
 {
- "fetchedAt": "2026-12-27T15:08:08",
+ "fetchedAt": "2026-12-27T18:30:35",
  "source": "https://beta.egx.com.eg/ar/market/indices/overview",
  "indices": [
   {
@@ -73,7 +73,7 @@
   "volume": 1596813634,
   "trades": 126565,
   "labelAr": "السوق الرئيسى",
-  "fetchedAt": "2026-12-27T15:08:08"
+  "fetchedAt": "2026-12-27T18:30:35"
  },
  "session": "2026-12-27",
  "marketStatus": "Closed"
